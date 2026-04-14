@@ -1,0 +1,128 @@
+monitoring-db-connection-pool:
+  title: "모니터링 DB 커넥션 고갈 장애 해결 — Write-Back 캐시와 Reader/Writer 커넥션 풀 분리"
+  sub_title: 모니터링 시스템 무중단 운영 달성
+  caption: 인젠트
+  skills: Spring Boot, Hazelcast, HikariCP, Grafana
+  description: |
+    **문제 정의**
+
+    - 고객사 모니터링 리스트 조회 불가 장애 접수. Grafana HikariCP 메트릭에서 Pending 커넥션 급증, 읽기 커넥션 획득 대기 20초 이상
+    - 유입 트래픽 전체가 건별 INSERT로, 피크타임 커넥션 점유 누적이 원인
+    - 읽기/쓰기가 단일 풀을 공유하는 구조에서, 쓰기 폭증이 읽기를 잠식하는 구조적 문제
+
+    **기술 선택**
+
+    - 모니터링 특성상 실시간 조회 필수 → 에이전트 측 버퍼링 불가
+    - 고객사 관리 포인트 증가로 Kafka, Redis 등 신규 인프라 도입 제한
+    - 기존 Hazelcast 클러스터를 활용한 Write-Back 캐시로, 실시간 읽기를 유지하면서 쓰기를 배치로 전환하는 방향 선택
+
+    **해결 1 - Write-Back 캐시**
+
+    - ConcurrentHashMap(로컬) + Hazelcast(분산) 기반 Write-Back 캐시 설계
+    - 에이전트에서 유입되는 모니터링 데이터를 건별 INSERT 대신 로컬 캐시에 적재, 500ms 주기로 분산 캐시에 merge
+    - 트랜잭션 커밋 시점에 캐시 데이터를 DB로 일괄 flush
+    - 데이터 유실 방지를 위해 Queue에 적재 후 모든 데이터 도착 시 커밋 실행, TTL 초과 시에도 DB에 저장하는 안전장치 추가
+
+    **해결 2 - Reader/Writer Pool 분리**
+
+    - 읽기와 쓰기가 같은 커넥션 풀을 공유하는 구조 자체가 근본적인 문제라고 판단
+    - LazyConnectionDataSourceProxy로 @Transactional의 readOnly 여부에 따라 Reader Pool과 Writer Pool을 분리, 읽기와 쓰기의 리소스 경합을 구조적으로 차단
+
+    **성과 및 배움**
+
+    - 모니터링 시스템 무중단 운영 달성
+    - Grafana 메트릭으로 문제를 감지하고, 구조적 원인까지 추적한 경험을 통해 모니터링이 단순 관측이 아니라 장애 원인 분석의 시작점이라는 것을 체감
+    - 신규 인프라 도입 없이 기존 인프라(Hazelcast)를 활용해 문제를 해결하면서, 제약 조건 안에서 최선의 설계를 찾는 경험을 함
+
+hazelcast-distributed-lock:
+  title: Hazelcast 기반 분산락으로 채널별 동시성 제어 및 Failover 구현
+  sub_title: 피크 타임 서버 다운타임 제거, Failover 기반 시스템 가용성 유지
+  caption: 인젠트
+  skills: Spring Boot, Hazelcast, k6
+  description: |
+    **문제 정의**
+
+    대용량 FILE I/O 채널이 동시 실행 제한 없이 요청을 수용하면서, 디스크 I/O 큐 포화와 스레드 블로킹이 겹쳐 서버 전체 응답 지연 및 다운 발생
+
+    **기술 선택**
+
+    초당 수백 회 동시 실행 수 확인·갱신이 발생하는 환경에서, DB 락(네트워크 왕복 + 트랜잭션 커밋 비용) 대신 기존 클러스터 인프라인 Hazelcast 인메모리 락으로 지연 최소화
+
+    **해결 1 - 채널별 동시성 제어**
+
+    - 채널별 최대 동시 실행 수(슬롯) 제한 + 초과 요청 대기 큐 + 타임아웃 구조 설계
+    - 단일 서버: ConcurrentHashMap + LinkedBlockingQueue 기반 구현
+    - 분산 서버: Hazelcast IMap.lock() 기반 클러스터 간 슬롯 상태 공유
+    - Strategy Pattern으로 분산/로컬 구현체를 분리, 배포 환경에 따라 동작 교체 가능하게 설계
+    - Lock 안에서는 대기 작업 추출만 수행하고, 실행은 Lock 밖에서 비동기 처리, Lock 점유 시간 최소화
+
+    **해결 2 - 이중화 환경 장애 대응**
+
+    - 한 서버가 다운되면, 서버가 점유 중이던 슬롯을 해제할 주체가 사라져 대기 큐의 작업이 무한 대기 상태에 빠지는 문제 발견
+    - Hazelcast 클러스터의 노드 이탈 이벤트를 수신하여, 이탈 즉시 해당 노드의 슬롯을 자동 회수하고 대기 중인 작업의 실행을 재개하는 Failover 구조로 개선
+
+    **성과 및 배움**
+
+    - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
+    - 동시성 제어를 설계하면서 "정상 동작하는 코드"만으로는 충분하지 않다는 것을 체감. 서버 다운이라는 예외 상황에서 슬롯이 영구 점유되는 문제를 직접 겪으며, 소프트웨어는 실패할 수 있다는 전제 하에 Failover 전략을 함께 설계해야 한다는 것을 배움
+
+webclient-memory-leak:
+  title: "공통 모듈(WebClient) 메모리 누수 해결 — ConnectionProvider 생명주기 재설계로 MSA 전체 모듈 정상화"
+  sub_title: OOM 완전 해소, 커넥션 풀 동적 변경 가능, 무중단 운영 달성
+  caption: 인젠트
+  skills: Spring Boot, WebFlux, Reactor Netty
+  description: |
+    **문제 정의**
+
+    - 여러 서비스 모듈에 내장된 공통 WebClient 모듈에서, 대시보드 세션 수에 비례하여 OOM 발생 (1세션 24시간, 5세션 2시간)
+    - 초기에는 대시보드 API 요청량 자체가 원인으로 보고, Shared Worker로 멀티탭 단일 WebSocket 연결을 유지했으나, OOM 발생 시점이 지연될 뿐 동일 현상 재발
+    - Heap Dump 분석으로 전환한 결과, Reactor Netty ConnectionProvider 인스턴스가 수천 개 누적되어 있음을 발견
+
+    **해결**
+
+    - 매 요청마다 호출되던 createWebClient() 제거, @Bean 싱글톤 ConnectionProvider를 등록하여 전체 모듈이 단일 인스턴스 재사용
+    - AtomicReference로 인스턴스를 관리하여, 설정 변경 시 새 인스턴스를 생성 후 원자적 교체
+    - @Setter 기반 타임아웃 변경을 이벤트 기반(ApplicationListener) 구조로 전환, 프로퍼티 변경 시 WebClient 자동 재생성 및 값 동일 시 재생성 스킵 가드 추가
+    - maxConnections, pendingAcquireTimeout, maxLifeTime 등 커넥션 풀 설정을 DB 프로퍼티로 외부화하여 재배포 없이 동적 튜닝 가능
+
+    **성과 및 배움**
+
+    - OOM 완전 해소, 장시간 운영 후에도 GC 패턴 안정화
+    - 커넥션 풀 설정 운영 중 동적 변경 가능, 무중단 운영 달성
+    - 초기에 원인을 추측으로 단정 짓고 잘못된 방향으로 시간을 소모한 경험을 통해, 원인은 데이터로 관측하고 그 근거 위에서 해결 방향을 잡아야 한다는 것을 배움
+
+frontend-v2-migration:
+  title: "프론트엔드 V2 차세대 개발 — 레거시 리팩토링과 빌드 파이프라인 현대화"
+  sub_title: Vite 전환으로 빌드 시간 52.5% 단축, React Query 재설계로 유지보수성 향상
+  caption: 인젠트
+  skills: React, TypeScript, React Query, Vite, Overlay-kit
+  description: |
+    **문제 정의**
+
+    - 레거시 프론트엔드에 구조적 문제가 누적: Craco 기반 빌드 시간 95초, useEffect로 Query 데이터를 state로 재관리하는 안티패턴, 초기 렌더링 시 불필요한 모달 인스턴스 로딩
+    - 개발 생산성과 사용자 경험 모두 저하되어 V2 차세대 개발을 팀 협업 프로젝트로 진행. 사내 디자인 시스템(Nexus) 구축과 함께 코드 스플리팅을 통해 초기 접근 속도 개선
+
+    **해결 1 - Vite 마이그레이션**
+
+    - 팀 개발 생산성 향상을 위해 Vite 도입을 제안하고 마이그레이션 계획 수립
+    - Craco → Vite 전환: 빌드 시간 94.98초 → 45.12초로 **52.5%** 단축
+    - 코드 스플리팅과 최적화를 통해 사용자 초기 로딩 속도 개선
+
+    **해결 2 - React Query 패턴 재설계**
+
+    - useEffect로 Query 데이터를 state로 다시 관리하던 안티패턴 제거
+    - 각 API별 독립적인 useQuery 커스텀 훅으로 단일 책임 원칙 기반 재설계
+    - TypeScript 활용으로 API 응답 타입 추론과 안정성 확보
+    - Query Key 구조화를 통해 연관 데이터의 캐시 무효화 관리 용이성 향상
+    - 팀원들과의 코드 리뷰·토론을 통해 각 API 특성에 맞는 개별 훅 설계 방향을 도출
+
+    **해결 3 - 모달 시스템 전환**
+
+    - React-Bootstrap 기반 모달을 Overlay-kit으로 전환
+    - 초기 렌더링 시 불필요한 모달 인스턴스 제거로 메모리 사용량 감소
+    - 선언적 코드 스타일 적용으로 유지보수성 향상
+
+    **성과 및 배움**
+
+    - 빌드 시간 52.5% 단축으로 팀 전체의 개발 효율성 개선
+    - 코드 재사용성과 가독성 사이의 균형점을 찾는 과정에서, 팀원들과의 토론을 통해 각 API의 특성에 맞춘 개별 훅이 오히려 유지보수성을 높인다는 것을 체감. 때로는 코드의 반복이 추상화보다 나은 선택일 수 있다는 교훈을 얻음

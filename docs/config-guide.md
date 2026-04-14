@@ -81,7 +81,7 @@ content:
 | `"학력"` | `education` | `section-list.html` |
 | 그 외 | `title | slugify` | layout에 따라 결정 |
 
-**중요:** `"문제 해결"` 섹션은 layout 값과 무관하게 항상 `section-projects.html`로 렌더링된다. 다른 섹션은 `layout: "text"`이면 `section-text.html`, 나머지는 `section-list.html`을 사용한다.
+**중요:** `"문제 해결"` 섹션은 layout 값과 무관하게 항상 `section-projects.html`로 렌더링된다. 또한 `content` 대신 **`select` 리스트(slug)** 를 사용하며, 항목 본문은 `_data/problem_solving.yml`에서 조회한다. 다른 섹션은 `layout: "text"`이면 `section-text.html`, 나머지는 `section-list.html`을 사용한다.
 
 ### layout: "text" 섹션
 
@@ -195,7 +195,7 @@ content:
 
 ### section-projects.html ("문제 해결" 섹션)
 
-모든 아이템을 `<article class="project-card">` 구조로 렌더링. `quote` 필드는 이 템플릿에서 출력되지 않는다.
+`include.ids`(= `section.select`)를 순회하면서 `site.data.problem_solving[id]`를 조회해 `<article class="project-card">` 구조로 렌더링. slug에 매칭되는 항목이 없으면 조용히 건너뛴다. `quote` 필드는 이 템플릿에서 출력되지 않는다.
 
 ### section-text.html
 
@@ -342,28 +342,42 @@ skills: Go, Redis, PostgreSQL
         - 성과 2
 ```
 
-### 문제 해결 섹션
+### 문제 해결 섹션 (풀 + 선택 구조)
+
+"문제 해결" 섹션은 **풀(pool) 분리 구조**다. 모든 후보 항목은 `_data/problem_solving.yml`에 slug 키로 저장하고, `_config.yml`에서는 `select` 리스트로 노출할 항목과 순서만 지정한다.
 
 ```yaml
+# _config.yml
 - title: 문제 해결
   layout: list
-  content:
-    - title: 프로젝트 제목
-      sub_title: 핵심 성과 한 줄
-      caption: A회사 · 2024.06
-      skills: Go, Redis, PostgreSQL
-      description: |
-        **문제**
-
-        문제 설명.
-
-        **해결 과정**
-        - 접근법 1
-        - 접근법 2
-
-        **결과**
-        - 성과 수치
+  select:
+    - monitoring-db-connection-pool
+    - hazelcast-distributed-lock
+    - webclient-memory-leak
 ```
+
+```yaml
+# _data/problem_solving.yml — 후보 풀 (해시 형식)
+monitoring-db-connection-pool:
+  title: 프로젝트 제목
+  sub_title: 핵심 성과 한 줄
+  caption: A회사 · 2024.06
+  skills: Go, Redis, PostgreSQL
+  description: |
+    **문제 정의**
+    ...
+hazelcast-distributed-lock:
+  title: ...
+```
+
+**규칙**
+
+- 키(slug)는 영문 소문자·하이픈 사용. `_config.yml`의 `select`와 정확히 일치해야 한다.
+- `select`에 없는 항목은 풀에 남아도 렌더링되지 않는다 → JD별로 다른 조합을 손쉽게 구성 가능.
+- 노출 순서는 `select` 리스트의 순서를 따른다. 풀의 정의 순서는 영향 없음.
+- 항목 필드(`title`, `sub_title`, `caption`, `skills`, `description`)는 기존과 동일.
+
+**렌더링 흐름:** `_layouts/default.html`이 `section.select`를 `section-projects.html`에 `ids`로 전달 → include가 `site.data.problem_solving[id]`로 조회해 렌더링.
 
 ### 스터디/학력 섹션 (layout 생략 가능)
 

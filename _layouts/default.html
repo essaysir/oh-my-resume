@@ -24,7 +24,7 @@
     <section id="{{ section_id }}">
         <h3 class="section-title">{{ section.title }}</h3>
         {% if section.title == "문제 해결" %}
-            {% include section-projects.html content=section.content %}
+            {% include section-projects.html ids=section.select %}
         {% elsif section.layout == "text" %}
             {% include section-text.html content=section.content %}
         {% else %}

@@ -1,4 +1,6 @@
-{% for item in include.content %}
+{% for id in include.ids %}
+{% assign item = site.data.problem_solving[id] %}
+{% if item %}
 <article class="project-card">
     <div class="project-head">
         <h4 class="project-title">{{ item.title }}</h4>
@@ -18,4 +20,5 @@
         {{ item.description | strip | markdownify }}
     </div>
 </article>
+{% endif %}
 {% endfor %}
