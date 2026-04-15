@@ -1,4 +1,4 @@
-monitoring-db-connection-pool:
+monitoring-db-connection-pool-hazelcast:
   title: "모니터링 DB 커넥션 고갈 장애 해결 — Write-Back 캐시와 Reader/Writer 커넥션 풀 분리"
   sub_title: 모니터링 시스템 무중단 운영 달성
   caption: 인젠트
@@ -34,7 +34,43 @@ monitoring-db-connection-pool:
     - Grafana 메트릭으로 문제를 감지하고, 구조적 원인까지 추적한 경험을 통해 모니터링이 단순 관측이 아니라 장애 원인 분석의 시작점이라는 것을 체감
     - 신규 인프라 도입 없이 기존 인프라(Hazelcast)를 활용해 문제를 해결하면서, 제약 조건 안에서 최선의 설계를 찾는 경험을 함
 
-hazelcast-distributed-lock:
+monitoring-db-connection-pool-redis:
+  title: "모니터링 DB 커넥션 고갈 장애 해결 — Redis Pipeline 기반 Write-Back과 Reader/Writer 커넥션 풀 분리"
+  sub_title: 모니터링 시스템 무중단 운영 달성
+  caption: 인젠트
+  skills: Spring Boot, Redis, Lettuce, HikariCP, Grafana
+  description: |
+    **문제 정의**
+
+    - 고객사 모니터링 리스트 조회 불가 장애 접수. Grafana HikariCP 메트릭에서 Pending 커넥션 급증, 읽기 커넥션 획득 대기 20초 이상
+    - 유입 트래픽 전체가 건별 INSERT로, 피크타임 커넥션 점유 누적이 원인
+    - 읽기/쓰기가 단일 풀을 공유하는 구조에서, 쓰기 폭증이 읽기를 잠식하는 구조적 문제
+
+    **기술 선택**
+
+    - 모니터링 특성상 실시간 조회 필수 → 에이전트 측 버퍼링 불가
+    - 이미 세션 스토어로 운영 중이던 Redis를 재활용해 신규 인프라 도입 비용 최소화
+    - 단일 진실 원천이 필요한 카운터·집계 데이터에서 Redis의 원자 명령(HINCRBY, Lua script)이 자체 직렬화 비용 없이 정합성을 보장한다는 점을 활용
+
+    **해결 1 - Redis Pipeline 기반 Write-Back**
+
+    - 에이전트 데이터를 메트릭 키 단위 Redis Hash로 수신해 HINCRBY/HSET으로 누적, 건별 INSERT를 제거
+    - 500ms 주기 스케줄러가 Lua script로 대상 키 SCAN → HGETALL → DEL을 원자 처리하여, 추출 도중 새 데이터가 끼어들어 유실되는 race를 차단
+    - 추출된 배치는 JDBC batch insert로 일괄 flush, 트랜잭션 커밋 시점에 commit hook으로 캐시 정리
+    - 데이터 유실 방지를 위해 추출 실패 시 재큐잉, TTL 만료 시에도 DB에 백업 저장하는 안전장치 추가
+
+    **해결 2 - Reader/Writer Pool 분리**
+
+    - 읽기와 쓰기가 같은 커넥션 풀을 공유하는 구조 자체가 근본적인 문제라고 판단
+    - LazyConnectionDataSourceProxy로 @Transactional의 readOnly 여부에 따라 Reader Pool과 Writer Pool을 분리, 읽기와 쓰기의 리소스 경합을 구조적으로 차단
+
+    **성과 및 배움**
+
+    - 모니터링 시스템 무중단 운영 달성
+    - Grafana 메트릭으로 문제를 감지하고, 구조적 원인까지 추적한 경험을 통해 모니터링이 단순 관측이 아니라 장애 원인 분석의 시작점이라는 것을 체감
+    - 캐시 계층의 atomic 연산이 애플리케이션 로직의 락·동기화 부담을 크게 줄여준다는 것을 체감. "데이터 정합성 책임은 가능한 한 저장소 가까이로 내려보낸다"는 원칙을 얻음
+
+distributed-lock-hazelcast:
   title: Hazelcast 기반 분산락으로 채널별 동시성 제어 및 Failover 구현
   sub_title: 피크 타임 서버 다운타임 제거, Failover 기반 시스템 가용성 유지
   caption: 인젠트
@@ -65,6 +101,40 @@ hazelcast-distributed-lock:
 
     - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
     - 동시성 제어를 설계하면서 "정상 동작하는 코드"만으로는 충분하지 않다는 것을 체감. 서버 다운이라는 예외 상황에서 슬롯이 영구 점유되는 문제를 직접 겪으며, 소프트웨어는 실패할 수 있다는 전제 하에 Failover 전략을 함께 설계해야 한다는 것을 배움
+
+distributed-lock-redis:
+  title: Redis 기반 분산락으로 채널별 동시성 제어 및 Lease TTL Failover 구현
+  sub_title: 피크 타임 서버 다운타임 제거, Lease 기반 시스템 가용성 유지
+  caption: 인젠트
+  skills: Spring Boot, Redis, Redisson, Lua, k6
+  description: |
+    **문제 정의**
+
+    대용량 FILE I/O 채널이 동시 실행 제한 없이 요청을 수용하면서, 디스크 I/O 큐 포화와 스레드 블로킹이 겹쳐 서버 전체 응답 지연 및 다운 발생
+
+    **기술 선택**
+
+    - 초당 수백 회 동시 실행 수 확인·갱신이 발생하는 환경에서, DB 락(네트워크 왕복 + 트랜잭션 커밋 비용) 대신 기존 운영 인프라인 Redis로 지연 최소화
+    - Hazelcast IMap.lock 대비, Redis 단일 인스턴스 + Lua 원자 스크립트 조합이 운영 단순성과 lease 기반 자동 만료 측면에서 유리하다고 판단
+
+    **해결 1 - 채널별 동시성 제어**
+
+    - 채널별 최대 동시 실행 수(슬롯) 제한 + 초과 요청 대기 큐 + 타임아웃 구조 설계
+    - 단일 서버: ConcurrentHashMap + LinkedBlockingQueue 기반 구현
+    - 분산 서버: Redisson RSemaphore와 Lua 스크립트 조합으로 슬롯 점유·반납을 단일 round trip에 원자 처리
+    - Strategy Pattern으로 분산/로컬 구현체를 분리, 배포 환경에 따라 동작 교체 가능하게 설계
+    - 대기 큐는 Redis List(LPUSH/BRPOP)로 관리, Lock 점유 시간을 최소화하기 위해 실행은 Lock 밖에서 비동기 처리
+
+    **해결 2 - 이중화 환경 장애 대응**
+
+    - 한 서버가 다운되면, 서버가 점유 중이던 슬롯을 해제할 주체가 사라져 대기 큐의 작업이 무한 대기 상태에 빠지는 문제 발견
+    - Lease TTL 기반으로 슬롯에 만료 시간을 부여하고, 실행 중인 워커가 watchdog으로 lease를 갱신하도록 설계 → 서버 다운 시 lease가 자연 만료되어 슬롯 자동 회수
+    - Redis Pub/Sub으로 슬롯 해제 이벤트를 브로드캐스트하여 대기 중인 작업이 즉시 실행을 재개
+
+    **성과 및 배움**
+
+    - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
+    - 클러스터 멤버십 이벤트에 의존하던 회수 로직을 lease 만료라는 시간 기반 보장으로 단순화하면서, 가용성 설계의 중심 축을 "사건 감지"에서 "안전 기본값(safe default)"으로 옮기는 사고를 배움
 
 webclient-memory-leak:
   title: "공통 모듈(WebClient) 메모리 누수 해결 — ConnectionProvider 생명주기 재설계로 MSA 전체 모듈 정상화"

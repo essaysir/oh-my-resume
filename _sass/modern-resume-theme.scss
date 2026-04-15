@@ -318,10 +318,15 @@ body {
 }
 
 .experience-quote {
-    font-size: 0.78rem;
-    color: #6b7280;
-    margin: 0 0 0.16rem;
-    line-height: 1.25;
+    font-size: 0.95rem;
+    color: #24292e;
+    font-weight: 500;
+    font-style: italic;
+    display: block;
+    max-width: 80%;
+    margin: 0 0 0.55rem auto;
+    text-align: left;
+    line-height: 1.35;
 }
 
 /* ========== 프로젝트(문제 해결) 섹션 ========== */
@@ -601,4 +606,17 @@ body {
     .layout {
         break-inside: avoid;
     }
+}
+
+.project-thumbnail {
+    display: block;
+    width: 100%;
+    max-width: 188px;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    margin-top: 8px;
+    border-radius: 8px;
+    object-fit: cover;
+    object-position: center 5%;
+    border: 1px solid #e5e7eb;
 }

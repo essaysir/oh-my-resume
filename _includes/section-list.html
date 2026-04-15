@@ -8,11 +8,14 @@
         {%- if item.sub_title -%}
         <p><b>{{ item.sub_title }}</b></p>
         {%- endif -%}
-        {%- if item.quote -%}
-        <p class="experience-quote">{{ item.quote }}</p>
+        {%- if item.thumbnail -%}
+        <img class="project-thumbnail" src="{{ item.thumbnail | relative_url }}" alt="{{ item.title }}" />
         {%- endif -%}
     </div>
     <div class="content">
+        {%- if item.quote -%}
+        <p class="experience-quote">{{ item.quote }}</p>
+        {%- endif -%}
         {{ item.description | strip | markdownify }}
     </div>
 </div>

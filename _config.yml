@@ -44,19 +44,45 @@ content:
         quote: >
           대기업·금융권·공공기관 대상 이기종 시스템 연계 솔루션(ESB) 개발 / 대용량 파일·DB·데이터 마이그레이션 및 연계 처리
         description: |
-          - TCC(Try-Cancel-Confirm) 패턴 기반 트랜잭션 구조에서 역할별 스텝(DB.Reader·DB.Writer·ObjectReader·ObjectWriter)을 신규 구현하고, 스텝별 입출력 통합 테스트를 구축하여 릴리즈 변경사항의 장애를 배포 전에 감지하는 체계로 전환
-          - MDC 기반 트랜잭션 ID 추적 로깅 체계로, 여러 스텝에 걸친 트랜잭션에서 에러 발생 지점과 병목 원인을 추적하여 장애 대응
-          - Grafana 모니터링 환경 구축(HikariCP 커넥션 풀 상태 관측), Scouter XLog 기반 트랜잭션 프로파일링을 활용하여 JPA N+1·불필요 성능 이슈 발견
+          - TCC(Try-Cancel-Confirm) 패턴 기반 트랜잭션 구조에서 역할별 스텝(DB·Object Reader/Writer)을 신규 구현하고, TestContainer 기반 스텝별 통합 테스트를 도입하여 릴리즈 변경사항의 장애를 배포 전에 감지하는 체계로 전환
+          - 파일 로그 + grep 기반 장애 추적을 Loki + Promtail + Tempo 관측 체계로 전환하고, MDC에 트랜잭션 ID·traceId/spanId를 전 구간 전파하여 Grafana에서 호출 체인을 단일 뷰로 추적 가능하게 구축함으로써 장애 원인 추적 시간을 시간 단위에서 분 단위로 단축
+          - Scouter XLog에서 마지막 재시도 추적용 MAX 서브쿼리가 병목임을 확인, 인덱스·실행계획 최적화로도 해소되지 않아 컬럼 비정규화로 쿼리를 단순화하고 @Async + CompletableFuture 기반 병렬 처리를 적용하여 P95 응답 시간 8초 → 400ms로 개선
 
   - title: 문제 해결
     layout: list
     # 후보 풀: _data/problem_solving.yml
     # select에 나열된 slug 순서대로 렌더링
+    # 모니터링/분산락은 hazelcast/redis 두 버전이 풀에 있으니 JD에 따라 교체 사용
     select:
-      - monitoring-db-connection-pool
-      - hazelcast-distributed-lock
+      - monitoring-db-connection-pool-hazelcast
+      - distributed-lock-hazelcast
       - webclient-memory-leak
       - frontend-v2-migration
+
+  - title: 사이드 프로젝트
+    layout: list
+    content:
+      - title: 주인장
+        sub_title: 임장 APP 백엔드 서버
+        caption: 2025.06 ~ 진행 중
+        thumbnail: images/주인장.png
+        description: |
+          **iOS 임장 기록 서비스의 백엔드 서버 구축 및 결제 시스템 설계**
+
+          - Apple StoreKit2 기반 인앱 결제 API 구현: 시퀀스 다이어그램과 검증 흐름을 설계한 뒤, Apple 서버 영수증 검증·구독 상태 동기화 과정을 팀 내 공유
+          - Apple 서버 호출 구간에 CircuitBreaker를 적용하여, 외부 장애가 서비스 전체로 전파되지 않도록 격리
+          - Facade 패턴 + DDD + 4 Layered Architecture + DIP 구조로 아키텍처 전환을 주도. 유스케이스 오케스트레이션을 Facade 층으로 이동시켜 Controller·Service·AOP 경계가 꼬이던 문제를 해소
+          - ArchUnit으로 계층 간 의존 규칙을 테스트 코드로 명시해 팀 전반의 구조 합의를 기록하고, AI 도구가 이 규칙을 참조하여 일관된 구조로 코드를 생성할 수 있도록 기반을 마련
+
+      - title: Artvu
+        sub_title: 연극 소개·추천 서비스
+        caption: 2024.12 ~ 2025.06
+        thumbnail: images/Artvu.png
+        description: |
+          **연극 소개 및 추천 서비스의 초기 사업 모델 수립부터 프론트엔드 전반 참여**
+
+          - Next.js 기반 Home·리스트 페이지 구현, 숏폼 형태의 연극 광고 영상을 소비할 수 있는 뷰어 화면 개발
+          - 광고 집행을 통한 사용자 유입 테스트를 진행했으나, 유입 이후 체류·재방문으로 이어지지 않는 한계를 확인. 유입보다 리텐션 설계가 선행되어야 한다는 점을 체감
 
   - title: 학력
     layout: list
