@@ -8,7 +8,7 @@ import path from 'path';
 // ============================================================
 
 const CONFIG = {
-  url: 'http://localhost:4000',
+  url: 'http://localhost:4000/oh-my-resume/',
   outputFile: 'resume.pdf',
   viewportWidth: 794,
   margin: { top: 11, right: 10, bottom: 11, left: 10 },
