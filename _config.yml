@@ -4,7 +4,7 @@ baseurl: "/oh-my-resume"
 favicon: images/favicon.png
 
 name: 손주선
-title: 백엔드 개발자
+title: Server Engineer
 website:
   - title: "\U0001F4BB"
     content: https://github.com/essaysir
@@ -18,53 +18,54 @@ about_content: |
 
   첫 외부 배포에서 Oracle JDBC 드라이버 버전 호환 이슈를 겪은 뒤, 특정 드라이버에 빌드가 결합되는 구조 자체가 반복 장애의 원인이라고 판단했습니다. 런타임에 지정 폴더의 JAR을 동적 로딩하도록 바꿔, 드라이버 교체 시 재빌드 없이 대응 가능한 구조로 전환했습니다.
 
-  릴리즈마다 반복되는 H2 초기 데이터 오류도 마찬가지였습니다. 수동으로 H2 파일을 관리하는 프로세스 자체가 근본 원인이었습니다. Spring Boot DDL Auto와 init SQL 기반으로 릴리즈 시점에 스키마·데이터 정합성을 자동 검증하는 테스트를 구축해, 사람의 실수에 의존하지 않는 릴리즈 파이프라인으로 바꿨습니다.
+  **"결제는 사용자가 다시 돌아올지 떠날지 결정하는 마지막 접점입니다"**
 
-  **"보이지 않는 병목을, APM과 프로파일링으로 찾아냅니다"**
+  분산 환경에서 종결 메시지가 일부 시스템에서만 commit되어도 모니터링은 "완료"로 잡히는 구조 자체가 정합성 깨짐의 원인이라고 판단했습니다. 호출자 책임 모델로는 분산 메시지 신뢰성을 풀 수 없다고 보고, 종결 의도를 도메인 트랜잭션과 같은 tx로 outbox에 기록하고 broker로 발행하는 이벤트 기반 구조로 전환해 월 2~3건의 정합성 이슈를 0건으로 만들었습니다.
 
-  Write-Back 캐시 적용 후에도 Scouter XLog에서 DB에 접근하지 않는 트랜잭션이 매초 100건 이상 커넥션을 점유하는 현상을 포착했습니다. LazyConnectionDataSourceProxy를 적용해 실제 쿼리 시점까지 커넥션 획득을 지연시켜 불필요한 점유를 제거했습니다.
-
-  실시간 대시보드 도입 후 세션 수에 비례해 OOM이 가속화되는 현상에서는, Heap Dump 분석으로 대시보드가 아닌 공통 모듈의 WebClient.mutate() 반복 호출이 ConnectionProvider를 누적시키는 것이 근본 원인임을 밝혔습니다. WebClient 싱글톤 패턴을 적용해 메모리 누수를 차단했습니다.
-
-  **"결제는 실패가 허용되지 않는 시스템이기에, 가장 엄격한 안정성을 만들고 싶습니다"**
-
-  이기종 시스템 연계 솔루션을 개발하면서, 외부 시스템 장애가 전파되지 않도록 격리하고 보상하는 구조를 다뤄왔습니다. 이 경험을, 포트원이 25개 PG사와 연동하는 환경에서 장애 전파 차단과 트랜잭션 정합성 보장에 적용할 수 있습니다.
+  여기어때 예약·결제는 PG 입금, 예약 상태, 포인트·쿠폰 같은 N개 도메인이 동시에 수렴해야 사용자가 안심하고 떠날 수 있는 구간이라고 봅니다. 결제 흐름 정합성을 이벤트 기반으로 풀어온 경험을 그대로 가져가서, 사용자가 떠나지 않고 다시 돌아올 이유를 만드는 데 보태고 싶습니다.
 content:
-  - title: 기술
+  - title: Skills
     layout: text
     content: |
-      Java, Spring Boot, JPA, QueryDSL, Spring Cloud Config, Hazelcast, React, TypeScript
+      **Backend** :  Java, Spring Boot, Spring WebFlux, Spring Cloud Config, JPA, QueryDSL
 
-  - title: 경력
+      **Frontend** :  React, TypeScript, Zustand, React Query
+
+      **DB(Infra)** :  Oracle, MySQL, Redis
+
+  - title: Work Experience
+    meta: 총 2년 7개월
     layout: list
     content:
       - title: 인젠트
         sub_title: FullStack Developer
-        caption: 2023.10 ~ 재직 중 (2년 6개월)
+        caption: 2023.10 ~ 재직 중 (2년 7개월)
         quote: >
-          대기업·금융권·공공기관 대상 이기종 시스템 연계 솔루션(ESB) 개발 / 대용량 파일·DB·데이터 마이그레이션 및 연계 처리
+          대기업·금융권·공공기관 ESB 솔루션 개발 / MSA 환경의
+          분산 메시지 정합성·외부 호출 격리·관측 체계 설계
         description: |
-          - TCC(Try-Cancel-Confirm) 패턴 기반 트랜잭션 구조에서 역할별 스텝(DB·Object Reader/Writer)을 신규 구현하고, TestContainer 기반 스텝별 통합 테스트를 도입하여 릴리즈 변경사항의 장애를 배포 전에 감지하는 체계로 전환
-          - 파일 로그 + grep 기반 장애 추적을 Loki + Promtail + Tempo 관측 체계로 전환하고, MDC에 트랜잭션 ID·traceId/spanId를 전 구간 전파하여 Grafana에서 호출 체인을 단일 뷰로 추적 가능하게 구축함으로써 장애 원인 추적 시간을 시간 단위에서 분 단위로 단축
-          - Scouter XLog에서 마지막 재시도 추적용 MAX 서브쿼리가 병목임을 확인, 인덱스·실행계획 최적화로도 해소되지 않아 컬럼 비정규화로 쿼리를 단순화하고 @Async + CompletableFuture 기반 병렬 처리를 적용하여 P95 응답 시간 8초 → 400ms로 개선
+          - Transactional Outbox 패턴 도입으로 분산 종결 메시지 정합성 깨짐 월 3건 → 0건, 운영자 수동 보정 제거
+          - Redis Write-Back + Reader/Writer 풀 분리로 DB INSERT QPS 93%↓, P99 20초 → 180ms, 고객사 모니터링 무중단 운영 달성
+          - 호출처별 Circuit Breaker 격리로 외부 장애 전면 전파 월 3건 → 0건, 워커 점유율 95% → 30%
+          - TestContainer 기반 스텝별 통합 테스트 도입으로 릴리즈 변경 장애를 배포 전 감지, 프로젝트별 핫픽스 월 1회 → 월 0회
+          - ESB 트랜잭션 조회(고객사 운영자 메인 화면) 쿼리 튜닝·비정규화·@Async로 P95 8초 → 400ms, 운영자 장애 1차 진단·CS 응대 진입 시간 단축
 
-  - title: 문제 해결
+  - title: Problem Solving
     layout: list
     # 후보 풀: _data/problem_solving.yml
     # select에 나열된 slug 순서대로 렌더링
     # 모니터링/분산락은 hazelcast/redis 두 버전이 풀에 있으니 JD에 따라 교체 사용
     select:
-      - monitoring-db-connection-pool-hazelcast
-      - distributed-lock-hazelcast
-      - webclient-memory-leak
-      - frontend-v2-migration
+      - transactional-outbox-rabbitmq
+      - monitoring-db-connection-pool-redis
+      - external-call-isolation
 
-  - title: 사이드 프로젝트
+  - title: Side Projects
     layout: list
     content:
       - title: 주인장
         sub_title: 임장 APP 백엔드 서버
-        caption: 2025.06 ~ 진행 중
+        caption: 2025.06 ~ 2025.12
         thumbnail: images/주인장.png
         description: |
           **iOS 임장 기록 서비스의 백엔드 서버 구축 및 결제 시스템 설계**
@@ -74,17 +75,13 @@ content:
           - Facade 패턴 + DDD + 4 Layered Architecture + DIP 구조로 아키텍처 전환을 주도. 유스케이스 오케스트레이션을 Facade 층으로 이동시켜 Controller·Service·AOP 경계가 꼬이던 문제를 해소
           - ArchUnit으로 계층 간 의존 규칙을 테스트 코드로 명시해 팀 전반의 구조 합의를 기록하고, AI 도구가 이 규칙을 참조하여 일관된 구조로 코드를 생성할 수 있도록 기반을 마련
 
-      - title: Artvu
-        sub_title: 연극 소개·추천 서비스
-        caption: 2024.12 ~ 2025.06
-        thumbnail: images/Artvu.png
-        description: |
-          **연극 소개 및 추천 서비스의 초기 사업 모델 수립부터 프론트엔드 전반 참여**
+  - title: Certifications
+    layout: list
+    content:
+      - title: 정보처리기사
+        caption: 2025.06.13 취득
 
-          - Next.js 기반 Home·리스트 페이지 구현, 숏폼 형태의 연극 광고 영상을 소비할 수 있는 뷰어 화면 개발
-          - 광고 집행을 통한 사용자 유입 테스트를 진행했으나, 유입 이후 체류·재방문으로 이어지지 않는 한계를 확인. 유입보다 리텐션 설계가 선행되어야 한다는 점을 체감
-
-  - title: 학력
+  - title: Education
     layout: list
     content:
       - title: 중앙대학교

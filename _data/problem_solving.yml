@@ -1,5 +1,5 @@
 monitoring-db-connection-pool-hazelcast:
-  title: "모니터링 DB 커넥션 고갈 장애 해결 — Write-Back 캐시와 Reader/Writer 커넥션 풀 분리"
+  title: "모니터링 DB 커넥션 고갈 장애 해결 - Write-Back 캐시와 Reader/Writer 커넥션 풀 분리"
   sub_title: 모니터링 시스템 무중단 운영 달성
   caption: 인젠트
   skills: Spring Boot, Hazelcast, HikariCP, Grafana
@@ -13,32 +13,32 @@ monitoring-db-connection-pool-hazelcast:
     **기술 선택**
 
     - 모니터링 특성상 실시간 조회 필수 → 에이전트 측 버퍼링 불가
-    - 고객사 관리 포인트 증가로 Kafka, Redis 등 신규 인프라 도입 제한
     - 기존 Hazelcast 클러스터를 활용한 Write-Back 캐시로, 실시간 읽기를 유지하면서 쓰기를 배치로 전환하는 방향 선택
 
     **해결 1 - Write-Back 캐시**
 
-    - ConcurrentHashMap(로컬) + Hazelcast(분산) 기반 Write-Back 캐시 설계
-    - 에이전트에서 유입되는 모니터링 데이터를 건별 INSERT 대신 로컬 캐시에 적재, 500ms 주기로 분산 캐시에 merge
-    - 트랜잭션 커밋 시점에 캐시 데이터를 DB로 일괄 flush
-    - 데이터 유실 방지를 위해 Queue에 적재 후 모든 데이터 도착 시 커밋 실행, TTL 초과 시에도 DB에 저장하는 안전장치 추가
+    - 초기엔 Hazelcast IMap 단일 계층으로 구현했으나, HotKey 집중으로 IMap.lock() 경합이 누적되면서 CPU 사용률과 lock 대기 시간이 지속 상승하는 현상을 Scouter XLog에서 관측
+    - ConcurrentHashMap(로컬)을 분산 캐시 앞단 버퍼로 추가해 분산 락 진입 빈도를 낮추고 경합을 완화, 최종적으로 로컬 + Hazelcast 2계층 구조로 전환
+    - 에이전트 데이터를 건별 INSERT 대신 로컬 캐시에 적재, 500ms 주기로 분산 캐시에 merge, 트랜잭션 커밋 시점에 DB로 일괄 flush
+    - 데이터 유실 방지: Queue에 적재 후 전체 도착 시 커밋, TTL 초과 시에도 DB 저장하는 안전장치 추가
 
-    **해결 2 - Reader/Writer Pool 분리**
+    **확장성 설계 - Reader/Writer Pool 분리**
 
-    - 읽기와 쓰기가 같은 커넥션 풀을 공유하는 구조 자체가 근본적인 문제라고 판단
-    - LazyConnectionDataSourceProxy로 @Transactional의 readOnly 여부에 따라 Reader Pool과 Writer Pool을 분리, 읽기와 쓰기의 리소스 경합을 구조적으로 차단
+    - 솔루션 제품 특성상 고객사별 트래픽 규모가 가변적이라 사전 예측이 어렵고, 향후 Master/Slave 물리 분리 환경에도 대응 가능한 구조가 필요
+    - dataSource.yaml 기반 선언적 설정으로 Reader/Writer 풀을 분리, LazyConnectionDataSourceProxy + @Transactional(readOnly)로 readOnly 여부에 따라 라우팅
+    - 설정 단위 분리 구조로, Master/Slave 물리 분리 환경 전환 시 코드 변경 없이 dataSource.yaml 추가만으로 대응 가능
 
-    **성과 및 배움**
+    **성과**
 
     - 모니터링 시스템 무중단 운영 달성
     - Grafana 메트릭으로 문제를 감지하고, 구조적 원인까지 추적한 경험을 통해 모니터링이 단순 관측이 아니라 장애 원인 분석의 시작점이라는 것을 체감
     - 신규 인프라 도입 없이 기존 인프라(Hazelcast)를 활용해 문제를 해결하면서, 제약 조건 안에서 최선의 설계를 찾는 경험을 함
 
 monitoring-db-connection-pool-redis:
-  title: "모니터링 DB 커넥션 고갈 장애 해결 — Redis Pipeline 기반 Write-Back과 Reader/Writer 커넥션 풀 분리"
+  title: "Redis Write-Back 캐시와 Reader/Writer 커넥션 풀 분리를 활용한 모니터링 DB 커넥션 고갈 장애 해결"
   sub_title: 모니터링 시스템 무중단 운영 달성
   caption: 인젠트
-  skills: Spring Boot, Redis, Lettuce, HikariCP, Grafana
+  skills: Spring Boot, Redis, HikariCP, Grafana
   description: |
     **문제 정의**
 
@@ -46,29 +46,24 @@ monitoring-db-connection-pool-redis:
     - 유입 트래픽 전체가 건별 INSERT로, 피크타임 커넥션 점유 누적이 원인
     - 읽기/쓰기가 단일 풀을 공유하는 구조에서, 쓰기 폭증이 읽기를 잠식하는 구조적 문제
 
-    **기술 선택**
+    **해결 1 - Redis Write-Back 캐시 설계**
 
-    - 모니터링 특성상 실시간 조회 필수 → 에이전트 측 버퍼링 불가
-    - 이미 세션 스토어로 운영 중이던 Redis를 재활용해 신규 인프라 도입 비용 최소화
-    - 단일 진실 원천이 필요한 카운터·집계 데이터에서 Redis의 원자 명령(HINCRBY, Lua script)이 자체 직렬화 비용 없이 정합성을 보장한다는 점을 활용
+    - 에이전트 유입 데이터를 건별 INSERT 대신 Redis에 적재, 커밋 시점에 DB로 일괄 적재하도록 전환
 
-    **해결 1 - Redis Pipeline 기반 Write-Back**
+    **해결 2 - 로컬 캐시 병합으로 HotKey 병목 해소**
 
-    - 에이전트 데이터를 메트릭 키 단위 Redis Hash로 수신해 HINCRBY/HSET으로 누적, 건별 INSERT를 제거
-    - 500ms 주기 스케줄러가 Lua script로 대상 키 SCAN → HGETALL → DEL을 원자 처리하여, 추출 도중 새 데이터가 끼어들어 유실되는 race를 차단
-    - 추출된 배치는 JDBC batch insert로 일괄 flush, 트랜잭션 커밋 시점에 commit hook으로 캐시 정리
-    - 데이터 유실 방지를 위해 추출 실패 시 재큐잉, TTL 만료 시에도 DB에 백업 저장하는 안전장치 추가
+    - 특정 고객사 트래픽이 동일 Redis 키에 집중되며 HotKey 병목 발생
+    - ConcurrentHashMap 기반 로컬 캐시를 Write-Back 앞단에 두어 1차 집계 후 Redis로 merge하는 2단 구조로 변경
 
-    **해결 2 - Reader/Writer Pool 분리**
+    **해결 3 - 동적 데이터소스 라우팅 구조 설계**
 
-    - 읽기와 쓰기가 같은 커넥션 풀을 공유하는 구조 자체가 근본적인 문제라고 판단
-    - LazyConnectionDataSourceProxy로 @Transactional의 readOnly 여부에 따라 Reader Pool과 Writer Pool을 분리, 읽기와 쓰기의 리소스 경합을 구조적으로 차단
+    - 읽기/쓰기가 단일 풀을 공유하는 구조 자체를 근본 원인으로 판단
+    - 설정 파일에서 풀 정보를 입력받아 런타임에 동적 등록하고, 트랜잭션의 읽기/쓰기 성격에 따라 Reader/Writer Pool로 라우팅
 
-    **성과 및 배움**
+    **성과**
 
-    - 모니터링 시스템 무중단 운영 달성
-    - Grafana 메트릭으로 문제를 감지하고, 구조적 원인까지 추적한 경험을 통해 모니터링이 단순 관측이 아니라 장애 원인 분석의 시작점이라는 것을 체감
-    - 캐시 계층의 atomic 연산이 애플리케이션 로직의 락·동기화 부담을 크게 줄여준다는 것을 체감. "데이터 정합성 책임은 가능한 한 저장소 가까이로 내려보낸다"는 원칙을 얻음
+    - 피크타임 DB INSERT QPS 7000 → 800 (약 93% 감소), DB CPU 사용률 감소
+    - 피크타임 모니터링 리스트 조회 P99 응답시간 20초 → 180ms 회복, 장애 재발 0건
 
 distributed-lock-hazelcast:
   title: Hazelcast 기반 분산락으로 채널별 동시성 제어 및 Failover 구현
@@ -78,26 +73,28 @@ distributed-lock-hazelcast:
   description: |
     **문제 정의**
 
-    대용량 FILE I/O 채널이 동시 실행 제한 없이 요청을 수용하면서, 디스크 I/O 큐 포화와 스레드 블로킹이 겹쳐 서버 전체 응답 지연 및 다운 발생
+    - 대용량 FILE I/O 채널이 동시 실행 제한 없이 요청을 수용하는 구조
+    - 피크타임에 디스크 I/O 큐 포화 + 스레드 블로킹이 겹침
+    - 서버 전체 응답 지연 및 다운 발생
 
     **기술 선택**
 
-    초당 수백 회 동시 실행 수 확인·갱신이 발생하는 환경에서, DB 락(네트워크 왕복 + 트랜잭션 커밋 비용) 대신 기존 클러스터 인프라인 Hazelcast 인메모리 락으로 지연 최소화
+    - 초당 수백 회 동시 실행 수 확인·갱신이 발생하는 환경에서 DB 락은 네트워크 왕복 + 트랜잭션 커밋 비용으로 지연 증가 위험
+    - 기존 클러스터 인프라인 Hazelcast 인메모리 락 활용 → 신규 인프라 도입 없이 지연 최소화
 
-    **해결 1 - 채널별 동시성 제어**
+    **해결 1 - Lock 경합 최소화 기반 동시성 제어**
 
-    - 채널별 최대 동시 실행 수(슬롯) 제한 + 초과 요청 대기 큐 + 타임아웃 구조 설계
-    - 단일 서버: ConcurrentHashMap + LinkedBlockingQueue 기반 구현
-    - 분산 서버: Hazelcast IMap.lock() 기반 클러스터 간 슬롯 상태 공유
-    - Strategy Pattern으로 분산/로컬 구현체를 분리, 배포 환경에 따라 동작 교체 가능하게 설계
-    - Lock 안에서는 대기 작업 추출만 수행하고, 실행은 Lock 밖에서 비동기 처리, Lock 점유 시간 최소화
+    - 초당 수백 회 동시성 확인·갱신이 발생하는 환경에서 Lock 자체가 성능 병목이 될 수 있다고 판단, Lock 점유 시간 최소화를 핵심 원칙으로 설계
+    - Lock 안에서는 슬롯 상태 확인 및 대기 작업 추출만 수행, 실제 실행은 Lock 밖에서 비동기 처리
+    - 채널별 최대 동시 실행 수(슬롯) 제한 + 초과 요청 대기 큐 + 타임아웃 구조로 I/O 포화와 무한 대기를 모두 차단
+    - 배포 환경에 따라 로컬 동기화 또는 Hazelcast IMap.lock() 구현체를 교체 가능한 구조로 분리
 
     **해결 2 - 이중화 환경 장애 대응**
 
     - 한 서버가 다운되면, 서버가 점유 중이던 슬롯을 해제할 주체가 사라져 대기 큐의 작업이 무한 대기 상태에 빠지는 문제 발견
     - Hazelcast 클러스터의 노드 이탈 이벤트를 수신하여, 이탈 즉시 해당 노드의 슬롯을 자동 회수하고 대기 중인 작업의 실행을 재개하는 Failover 구조로 개선
 
-    **성과 및 배움**
+    **성과**
 
     - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
     - 동시성 제어를 설계하면서 "정상 동작하는 코드"만으로는 충분하지 않다는 것을 체감. 서버 다운이라는 예외 상황에서 슬롯이 영구 점유되는 문제를 직접 겪으며, 소프트웨어는 실패할 수 있다는 전제 하에 Failover 전략을 함께 설계해야 한다는 것을 배움
@@ -131,13 +128,13 @@ distributed-lock-redis:
     - Lease TTL 기반으로 슬롯에 만료 시간을 부여하고, 실행 중인 워커가 watchdog으로 lease를 갱신하도록 설계 → 서버 다운 시 lease가 자연 만료되어 슬롯 자동 회수
     - Redis Pub/Sub으로 슬롯 해제 이벤트를 브로드캐스트하여 대기 중인 작업이 즉시 실행을 재개
 
-    **성과 및 배움**
+    **성과**
 
     - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
     - 클러스터 멤버십 이벤트에 의존하던 회수 로직을 lease 만료라는 시간 기반 보장으로 단순화하면서, 가용성 설계의 중심 축을 "사건 감지"에서 "안전 기본값(safe default)"으로 옮기는 사고를 배움
 
 webclient-memory-leak:
-  title: "공통 모듈(WebClient) 메모리 누수 해결 — ConnectionProvider 생명주기 재설계로 MSA 전체 모듈 정상화"
+  title: "공통 모듈(WebClient) 메모리 누수 해결 - ConnectionProvider 생명주기 재설계로 MSA 전체 모듈 정상화"
   sub_title: OOM 완전 해소, 커넥션 풀 동적 변경 가능, 무중단 운영 달성
   caption: 인젠트
   skills: Spring Boot, WebFlux, Reactor Netty
@@ -155,14 +152,14 @@ webclient-memory-leak:
     - @Setter 기반 타임아웃 변경을 이벤트 기반(ApplicationListener) 구조로 전환, 프로퍼티 변경 시 WebClient 자동 재생성 및 값 동일 시 재생성 스킵 가드 추가
     - maxConnections, pendingAcquireTimeout, maxLifeTime 등 커넥션 풀 설정을 DB 프로퍼티로 외부화하여 재배포 없이 동적 튜닝 가능
 
-    **성과 및 배움**
+    **성과**
 
     - OOM 완전 해소, 장시간 운영 후에도 GC 패턴 안정화
     - 커넥션 풀 설정 운영 중 동적 변경 가능, 무중단 운영 달성
     - 초기에 원인을 추측으로 단정 짓고 잘못된 방향으로 시간을 소모한 경험을 통해, 원인은 데이터로 관측하고 그 근거 위에서 해결 방향을 잡아야 한다는 것을 배움
 
 frontend-v2-migration:
-  title: "프론트엔드 V2 차세대 개발 — 레거시 리팩토링과 빌드 파이프라인 현대화"
+  title: "프론트엔드 V2 차세대 개발 - 레거시 리팩토링과 빌드 파이프라인 현대화"
   sub_title: Vite 전환으로 빌드 시간 52.5% 단축, React Query 재설계로 유지보수성 향상
   caption: 인젠트
   skills: React, TypeScript, React Query, Vite, Overlay-kit
@@ -192,7 +189,70 @@ frontend-v2-migration:
     - 초기 렌더링 시 불필요한 모달 인스턴스 제거로 메모리 사용량 감소
     - 선언적 코드 스타일 적용으로 유지보수성 향상
 
-    **성과 및 배움**
+    **성과**
 
     - 빌드 시간 52.5% 단축으로 팀 전체의 개발 효율성 개선
     - 코드 재사용성과 가독성 사이의 균형점을 찾는 과정에서, 팀원들과의 토론을 통해 각 API의 특성에 맞춘 개별 훅이 오히려 유지보수성을 높인다는 것을 체감. 때로는 코드의 반복이 추상화보다 나은 선택일 수 있다는 교훈을 얻음
+
+transactional-outbox-rabbitmq:
+  title: "Transactional Outbox 패턴으로 분산 종결 메시지의 발행 원자성 보장 - Fire-and-forget HTTP에서 이벤트 기반 파이프라인으로 전환"
+  sub_title: 종결 메시지 손실에 의한 정합성 이슈 월 3건 → 0건, 운영자 수동 보정 제거
+  caption: 인젠트
+  skills: Spring Boot, RabbitMQ, Transactional Outbox
+  description: |
+    **문제 정의**
+
+    - 솔루션 제품 특성상 고객사(금융/공공기관) 환경마다 연계 시스템 N이 가변. 하나의 연계 트랜잭션이 다수 서버에 걸쳐 데이터를 전달하는 구조에서,
+    처리 완료 후 각 서버에 종결(commit/rollback) 메시지를 비동기 HTTP로 보내고 응답을 기다리지 않는 fire-and-forget으로 동작
+    - 일부 시스템에 메시지가 도달하지 못해도 모니터링 서버는 "완료"로 기록. N개 서버 중 일부만 commit 성공·일부 실패하는 부분 성공이 자동 보정 없이 그대로 잔존
+    - 월 2~3건의 정합성 깨짐 발생. 운영자가 시스템별 로그를 교차 조회해 미커밋 시스템을 찾아 수동 재처리하는 구조로 평균 10분/건 소요.
+    금융/공공 환경에서 정합성 깨짐은 SLA·감사 대응 차원의 임팩트
+
+    **해결 1 - 이벤트 기반 아키텍처로 전환**
+
+    - 호출자가 N개 시스템에 직접 HTTP를 쏘던 fire-and-forget 구조를 폐기하고, 종결 의도를 RabbitMQ로 발행 → 각 참여 모듈이 consumer로 처리하는 발행/구독 모델로 변경
+    - 전달 책임을 호출자에서 broker로 이동시켜 N개 시스템 fan-out·재시도·관측을 broker 차원에서 일관 처리
+
+    **해결 2 - Transactional Outbox (publish atomicity + At Least Once)**
+
+    - 도메인 트랜잭션 commit 시점에 종결 의도(commit/rollback + 트랜잭션 ID + 대상 시스템)를 outbox 테이블에 같은 tx로 기록 → "DB commit 성공 = 발행 의도 commit"으로 publish atomicity 보장
+    - 별도 Poller가 outbox row를 RabbitMQ로 forward, broker ack 수신 시 row 처리 완료 표시 → 발행 실패 시 다음 폴링에 자동 재시도하여 At Least Once 보장
+
+    **해결 3 - 멱등키 차원 확장으로 중복 실행 차단**
+
+    - 초기 설계: 트랜잭션 시간(ms) + 대상 시스템으로 멱등키 발급
+    - 운영 중 동일 ms·동일 대상 시스템 조합으로 trnId 충돌이 단시간에 다회 발생, 멱등 차단 우회 사례 관측
+    - Nano 시간 기반으로 dimension 확장하여 충돌 해소, At Least Once 중복이 비즈니스 부작용(차감·이중 처리)으로 이어지지 않도록 보장
+
+    **성과**
+
+    - 종결 메시지 손실로 인한 정합성 이슈 0건 달성 (직전 분기 월 3건 대비)
+    - 운영자 수동 보정 작업 제거 (월 2~3건 × 10분/건 → 0)
+
+external-call-isolation:
+  title: "외부 시스템 호출 격리를 통한 연계 시스템 안정화"
+  sub_title: 외부 장애 전파 차단으로 무관한 호출 정상 유지, 호출처별 격리 및 자동 복구 체계 구축
+  caption: 인젠트
+  skills: Java, Spring Boot, Resilience4j
+  description: |
+    **문제 정의**
+
+    - 외부 HTTP 호출에 타임아웃 미명시 → 응답 지연 시 워커 스레드 무한 점유 → 임계 시 워커 풀 고갈로 무관한 호출까지 동반 지연
+    - 모든 외부 호출처가 동일한 클라이언트 인스턴스·정책을 공유하여, 한 호출처의 장애가 다른 호출처로 즉시 전파되는 구조
+    - 호출처마다 응답 특성(P99, 에러 패턴)이 다른데 단일 정책으로 운영. 빠른 호출처에는 과도하게 느슨, 느린 호출처에는 부적합한 임계값
+
+    **해결 1 - 외부 호출처별 Circuit Breaker / TimeLimiter 격리**
+
+    - 호출처(연계 인터페이스 ID) 단위로 Circuit Breaker / TimeLimiter 인스턴스를 분리 보유
+    - Resilience4j Registry에서 호출처 ID를 키로 lazy 인스턴스화하여, 한 호출처의 장애가 다른 호출처의 차단 상태에 영향을 주지 않도록 격리
+
+    **해결 2 - 정책 동적 구성과 2계층 상속 구조**
+
+    - 호출처별 타임아웃 / 실패율 임계 / 슬라이딩 윈도우 / Open 대기 시간을 DB에 저장하여 운영 중 동적 변경. 변경 감지 시 Registry 인스턴스 재구성으로 빌드/배포 없이 임계값 조정 가능
+    - 정책 정의를 2계층 상속 구조로 설계: 기본 정책을 application 설정에 정의하고, 호출처별 오버라이드만 DB에 명시. 수백 개 호출처에 정책을 일일이 정의할 필요 없이 예외 케이스만 관리
+
+    **성과**
+
+    - 외부 시스템 장애 전파로 인한 전면 장애 월 3건 → 0건, 무관한 호출 정상 유지
+    - 외부 장애 시 워커 스레드 점유율 95% → 30%, 호출처별 P99 5,000ms → 2,000ms
+    - Circuit 차단 후 약 35초 자동 회복, 운영자 수동 개입 불필요
