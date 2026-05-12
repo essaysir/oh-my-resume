@@ -7,23 +7,30 @@
     {%- include about.html -%}
 
     {% for section in site.content %}
-    {% if section.title == "경력" %}
+    {% if section.title == "Work Experience" %}
       {% assign section_id = "experience" %}
-    {% elsif section.title == "문제 해결" %}
+    {% elsif section.title == "Problem Solving" %}
       {% assign section_id = "projects" %}
-    {% elsif section.title == "기술" %}
+    {% elsif section.title == "Skills" %}
       {% assign section_id = "skills" %}
-    {% elsif section.title == "스터디 활동" %}
+    {% elsif section.title == "Side Projects" %}
+      {% assign section_id = "side-projects" %}
+    {% elsif section.title == "Activities" %}
       {% assign section_id = "activities" %}
-    {% elsif section.title == "학력" %}
+    {% elsif section.title == "Education" %}
       {% assign section_id = "education" %}
     {% else %}
       {% assign section_id = section.title | slugify %}
     {% endif %}
 
     <section id="{{ section_id }}">
-        <h3 class="section-title">{{ section.title }}</h3>
-        {% if section.title == "문제 해결" %}
+        <h3 class="section-title">
+            <span class="section-title-text">{{ section.title }}</span>
+            {%- if section.meta -%}
+            <span class="section-meta">{{ section.meta }}</span>
+            {%- endif -%}
+        </h3>
+        {% if section.title == "Problem Solving" %}
             {% include section-projects.html ids=section.select %}
         {% elsif section.layout == "text" %}
             {% include section-text.html content=section.content %}
