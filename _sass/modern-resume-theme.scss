@@ -2,7 +2,7 @@
 
 /* ---------- 단일 액센트 컬러 (섹션 마커 + <mark> 강조에 사용) ---------- */
 :root {
-    --accent:     #FF1B6F;   /* 여기어때 브랜드 핑크 */
+    --accent:     #6b7280;   /* 중성 회색 액센트 */
     --accent-ink: #ffffff;   /* 액센트 위 텍스트 (메타 뱃지) */
     --ink:        #1a1f2c;   /* 제목·강조 텍스트용 다크 */
 }
@@ -182,7 +182,7 @@ body {
     font-size: 0.92em;
     font-weight: 700;
     color: var(--ink, #1a1f2c);
-    background-color: var(--accent, #A8D55C);
+    background-color: var(--accent, #6b7280);
     border-radius: 4px;
     letter-spacing: -0.005em;
     -webkit-print-color-adjust: exact;
