@@ -11,7 +11,7 @@ const CONFIG = {
   url: 'http://localhost:4000/oh-my-resume/',
   outputFile: 'resume.pdf',
   viewportWidth: 794,
-  margin: { top: 11, right: 10, bottom: 11, left: 10 },
+  margin: { top: 7, right: 8, bottom: 7, left: 8 },
   deviceScaleFactor: 2,
 };
 
@@ -207,12 +207,18 @@ async function main(): Promise<void> {
     const pageHeightVp = contentHeightPx / scale;
 
     await page.evaluate((threshold) => {
-      document.querySelectorAll<HTMLElement>('.layout, .project-card, #resume-content > section').forEach((el) => {
+      // .layout (Career·Side Projects 항목)은 짧으면 keep-together, 길면 split 허용
+      document.querySelectorAll<HTMLElement>('.layout').forEach((el) => {
         if (el.getBoundingClientRect().height < threshold) {
           el.style.breakInside = 'avoid';
         } else {
           el.style.breakInside = 'auto';
         }
+      });
+      // Problem Solving 카드와 섹션 wrapper는 페이지 경계에서 항상 split 허용
+      // (그래야 페이지 1 하단에 첫 카드가 일부라도 들어가서 공백이 안 남음)
+      document.querySelectorAll<HTMLElement>('.project-card, #resume-content > section').forEach((el) => {
+        el.style.breakInside = 'auto';
       });
     }, pageHeightVp * 0.55);
 

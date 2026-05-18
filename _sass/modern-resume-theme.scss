@@ -50,7 +50,7 @@ body {
 }
 
 .resume > section + section {
-    margin-top: 0.6rem;
+    margin-top: 0.3rem;
 }
 
 .resume a {
@@ -85,7 +85,7 @@ body {
 .resume h3.section-title {
     font-size: 1.5rem;
     font-weight: 800;
-    margin: 1.1rem 0 0.55rem;
+    margin: 0.9rem 0 0.55rem;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -94,7 +94,7 @@ body {
     page-break-after: avoid;
     color: var(--ink, #1a1f2c);
     letter-spacing: -0.005em;
-    padding-top: 0.55rem;
+    padding-top: 0.5rem;
     border-top: 1px solid #e8ebef;
 }
 
@@ -144,8 +144,8 @@ body {
 }
 
 .intro-divider {
-    padding-top: 0.34rem;
-    margin-top: 0.22rem;
+    padding-top: 0.15rem;
+    margin-top: 0.1rem;
 }
 
 .resume .intro-divider p {
@@ -155,7 +155,7 @@ body {
 .resume p,
 .resume ul {
     font-size: 0.875rem;
-    margin: 0 0 0.9rem;
+    margin: 0 0 0.55rem;
     overflow-wrap: break-word;
     word-break: keep-all;
 }
@@ -267,7 +267,7 @@ body {
 .layout {
     display: flex;
     gap: 2rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 0.7rem;
 }
 
 .details {
@@ -290,8 +290,8 @@ body {
     min-width: 0;
     overflow-wrap: anywhere;
     word-break: normal;
-    orphans: 3;
-    widows: 3;
+    orphans: 1;
+    widows: 1;
 }
 
 /* ========== 경력 섹션 ========== */
@@ -414,6 +414,16 @@ body {
     position: relative;
     padding-bottom: 1rem;
     margin-bottom: 0;
+    break-inside: auto;
+    page-break-inside: auto;
+}
+
+#projects .project-content,
+#projects .project-content p,
+#projects .project-content ul,
+#projects .project-content li {
+    break-inside: auto;
+    page-break-inside: auto;
 }
 
 #projects .project-card + .project-card {
@@ -501,8 +511,8 @@ body {
     font-size: 0.9rem;
     line-height: 1.52;
     color: #24292e;
-    orphans: 3;
-    widows: 3;
+    orphans: 1;
+    widows: 1;
 }
 
 #projects .project-content p {
@@ -681,8 +691,26 @@ body {
         content: none !important;
     }
 
-    .layout {
+    /* Career 항목은 split 방지 (불렛 중간 분할 회피) */
+    #experience .layout {
         break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Problem Solving 카드는 페이지 경계에서 split 허용 */
+    #projects .project-card,
+    #projects .project-content,
+    #projects .project-content > * {
+        break-inside: auto !important;
+        page-break-inside: auto !important;
+    }
+
+    /* flex 컨테이너는 split 차단 경향이 있어 print에서는 block으로 해제 */
+    #projects .project-head {
+        display: block;
+    }
+    #projects .project-side-info {
+        float: right;
     }
 }
 
