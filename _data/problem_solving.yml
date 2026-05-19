@@ -1,48 +1,12 @@
-monitoring-db-connection-pool-hazelcast:
-  title: "모니터링 DB 커넥션 고갈 장애 해결 - Write-Back 캐시와 Reader/Writer 커넥션 풀 분리"
-  sub_title: 모니터링 시스템 무중단 운영 달성
-  caption: 인젠트
-  skills: Spring Boot, Hazelcast, HikariCP, Grafana
-  description: |
-    **문제 정의**
-
-    - 고객사 모니터링 리스트 조회 불가 장애 접수. Grafana HikariCP 메트릭에서 Pending 커넥션 급증, 읽기 커넥션 획득 대기 20초 이상
-    - 유입 트래픽 전체가 건별 INSERT로, 피크타임 커넥션 점유 누적이 원인
-    - 읽기/쓰기가 단일 풀을 공유하는 구조에서, 쓰기 폭증이 읽기를 잠식하는 구조적 문제
-
-    **기술 선택**
-
-    - 모니터링 특성상 실시간 조회 필수 → 에이전트 측 버퍼링 불가
-    - 기존 Hazelcast 클러스터를 활용한 Write-Back 캐시로, 실시간 읽기를 유지하면서 쓰기를 배치로 전환하는 방향 선택
-
-    **해결 1 - Write-Back 캐시**
-
-    - 초기엔 Hazelcast IMap 단일 계층으로 구현했으나, HotKey 집중으로 IMap.lock() 경합이 누적되면서 CPU 사용률과 lock 대기 시간이 지속 상승하는 현상을 Scouter XLog에서 관측
-    - ConcurrentHashMap(로컬)을 분산 캐시 앞단 버퍼로 추가해 분산 락 진입 빈도를 낮추고 경합을 완화, 최종적으로 로컬 + Hazelcast 2계층 구조로 전환
-    - 에이전트 데이터를 건별 INSERT 대신 로컬 캐시에 적재, 500ms 주기로 분산 캐시에 merge, 트랜잭션 커밋 시점에 DB로 일괄 flush
-    - 데이터 유실 방지: Queue에 적재 후 전체 도착 시 커밋, TTL 초과 시에도 DB 저장하는 안전장치 추가
-
-    **확장성 설계 - Reader/Writer Pool 분리**
-
-    - 솔루션 제품 특성상 고객사별 트래픽 규모가 가변적이라 사전 예측이 어렵고, 향후 Master/Slave 물리 분리 환경에도 대응 가능한 구조가 필요
-    - dataSource.yaml 기반 선언적 설정으로 Reader/Writer 풀을 분리, LazyConnectionDataSourceProxy + @Transactional(readOnly)로 readOnly 여부에 따라 라우팅
-    - 설정 단위 분리 구조로, Master/Slave 물리 분리 환경 전환 시 코드 변경 없이 dataSource.yaml 추가만으로 대응 가능
-
-    **성과**
-
-    - 모니터링 시스템 무중단 운영 달성
-    - Grafana 메트릭으로 문제를 감지하고, 구조적 원인까지 추적한 경험을 통해 모니터링이 단순 관측이 아니라 장애 원인 분석의 시작점이라는 것을 체감
-    - 신규 인프라 도입 없이 기존 인프라(Hazelcast)를 활용해 문제를 해결하면서, 제약 조건 안에서 최선의 설계를 찾는 경험을 함
-
 monitoring-db-connection-pool-redis:
   title: "Redis Write-Back 캐시와 Reader/Writer 커넥션 풀 분리를 활용한 모니터링 DB 커넥션 고갈 장애 해결"
   sub_title: 모니터링 시스템 무중단 운영 달성
   caption: 인젠트
-  skills: Spring Boot, Redis, HikariCP, Grafana
+  skills: Spring Boot, Redis
   description: |
     **문제 정의**
 
-    - 고객사 모니터링 리스트 조회 불가 장애 접수. Grafana HikariCP 메트릭에서 Pending 커넥션 급증, 읽기 커넥션 획득 대기 20초 이상
+    - 고객사 모니터링 리스트 조회 불가 장애 접수. HikariCP 메트릭에서 Pending 커넥션 급증, 읽기 커넥션 획득 대기 20초 이상
     - 유입 트래픽 전체가 건별 INSERT로, 피크타임 커넥션 점유 누적이 원인
     - 읽기/쓰기가 단일 풀을 공유하는 구조에서, 쓰기 폭증이 읽기를 잠식하는 구조적 문제
 
@@ -65,73 +29,32 @@ monitoring-db-connection-pool-redis:
     - 피크타임 DB INSERT QPS 7000 → 800 (약 93% 감소), DB CPU 사용률 감소
     - 피크타임 모니터링 리스트 조회 P99 응답시간 20초 → 180ms 회복, 장애 재발 0건
 
-distributed-lock-hazelcast:
-  title: Hazelcast 기반 분산락으로 채널별 동시성 제어 및 Failover 구현
-  sub_title: 피크 타임 서버 다운타임 제거, Failover 기반 시스템 가용성 유지
+distributed-lock-redis:
+  title: Redis 분산락 기반 채널별 유량 제어 구현
+  sub_title: 피크 타임 서버 다운타임 제거, 서버 이중화 환경 가용성 유지
   caption: 인젠트
-  skills: Spring Boot, Hazelcast, k6
+  skills: Spring Boot, Redis, Redisson, k6
   description: |
     **문제 정의**
 
-    - 대용량 FILE I/O 채널이 동시 실행 제한 없이 요청을 수용하는 구조
-    - 피크타임에 디스크 I/O 큐 포화 + 스레드 블로킹이 겹침
+    - 대용량 FILE I/O 채널이 유량 제한 없이 요청을 수용 → 피크 타임 디스크 I/O 큐 포화 + 스레드 블로킹
     - 서버 전체 응답 지연 및 다운 발생
 
-    **기술 선택**
+    **해결 1 - 채널별 유량 제어**
 
-    - 초당 수백 회 동시 실행 수 확인·갱신이 발생하는 환경에서 DB 락은 네트워크 왕복 + 트랜잭션 커밋 비용으로 지연 증가 위험
-    - 기존 클러스터 인프라인 Hazelcast 인메모리 락 활용 → 신규 인프라 도입 없이 지연 최소화
+    - 인터페이스ID별 동시 실행 카운터를 Redis에 두고, 실행 시작 시 증가·종료 시 감소
+    - 한도 초과 요청은 Redis List 기반 대기 큐에 적재 — 영속성·순서 확보
+    - Redisson 분산락으로 카운터 증감과 한도 검사 구간을 원자화, 다중 노드 동시 접근 race condition 차단
 
-    **해결 1 - Lock 경합 최소화 기반 동시성 제어**
+    **해결 2 - 서버 이중화 환경 장애 대응**
 
-    - 초당 수백 회 동시성 확인·갱신이 발생하는 환경에서 Lock 자체가 성능 병목이 될 수 있다고 판단, Lock 점유 시간 최소화를 핵심 원칙으로 설계
-    - Lock 안에서는 슬롯 상태 확인 및 대기 작업 추출만 수행, 실제 실행은 Lock 밖에서 비동기 처리
-    - 채널별 최대 동시 실행 수(슬롯) 제한 + 초과 요청 대기 큐 + 타임아웃 구조로 I/O 포화와 무한 대기를 모두 차단
-    - 배포 환경에 따라 로컬 동기화 또는 Hazelcast IMap.lock() 구현체를 교체 가능한 구조로 분리
-
-    **해결 2 - 이중화 환경 장애 대응**
-
-    - 한 서버가 다운되면, 서버가 점유 중이던 슬롯을 해제할 주체가 사라져 대기 큐의 작업이 무한 대기 상태에 빠지는 문제 발견
-    - Hazelcast 클러스터의 노드 이탈 이벤트를 수신하여, 이탈 즉시 해당 노드의 슬롯을 자동 회수하고 대기 중인 작업의 실행을 재개하는 Failover 구조로 개선
+    - 카운터를 증가시킨 서버가 다운되면 감소 주체가 사라져 카운터가 영구 점유되고, 대기 큐 작업이 무한 대기에 빠지는 문제 발견
+    - 이중화된 각 서버가 상호 Health Check를 수행, 상대 서버 다운 감지 시 Redis에서 해당 노드ID로 등록된 점유 데이터를 정리 → 카운터 회수 및 대기 작업 실행 재개
 
     **성과**
 
-    - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
-    - 동시성 제어를 설계하면서 "정상 동작하는 코드"만으로는 충분하지 않다는 것을 체감. 서버 다운이라는 예외 상황에서 슬롯이 영구 점유되는 문제를 직접 겪으며, 소프트웨어는 실패할 수 있다는 전제 하에 Failover 전략을 함께 설계해야 한다는 것을 배움
-
-distributed-lock-redis:
-  title: Redis 기반 분산락으로 채널별 동시성 제어 및 Lease TTL Failover 구현
-  sub_title: 피크 타임 서버 다운타임 제거, Lease 기반 시스템 가용성 유지
-  caption: 인젠트
-  skills: Spring Boot, Redis, Redisson, Lua, k6
-  description: |
-    **문제 정의**
-
-    대용량 FILE I/O 채널이 동시 실행 제한 없이 요청을 수용하면서, 디스크 I/O 큐 포화와 스레드 블로킹이 겹쳐 서버 전체 응답 지연 및 다운 발생
-
-    **기술 선택**
-
-    - 초당 수백 회 동시 실행 수 확인·갱신이 발생하는 환경에서, DB 락(네트워크 왕복 + 트랜잭션 커밋 비용) 대신 기존 운영 인프라인 Redis로 지연 최소화
-    - Hazelcast IMap.lock 대비, Redis 단일 인스턴스 + Lua 원자 스크립트 조합이 운영 단순성과 lease 기반 자동 만료 측면에서 유리하다고 판단
-
-    **해결 1 - 채널별 동시성 제어**
-
-    - 채널별 최대 동시 실행 수(슬롯) 제한 + 초과 요청 대기 큐 + 타임아웃 구조 설계
-    - 단일 서버: ConcurrentHashMap + LinkedBlockingQueue 기반 구현
-    - 분산 서버: Redisson RSemaphore와 Lua 스크립트 조합으로 슬롯 점유·반납을 단일 round trip에 원자 처리
-    - Strategy Pattern으로 분산/로컬 구현체를 분리, 배포 환경에 따라 동작 교체 가능하게 설계
-    - 대기 큐는 Redis List(LPUSH/BRPOP)로 관리, Lock 점유 시간을 최소화하기 위해 실행은 Lock 밖에서 비동기 처리
-
-    **해결 2 - 이중화 환경 장애 대응**
-
-    - 한 서버가 다운되면, 서버가 점유 중이던 슬롯을 해제할 주체가 사라져 대기 큐의 작업이 무한 대기 상태에 빠지는 문제 발견
-    - Lease TTL 기반으로 슬롯에 만료 시간을 부여하고, 실행 중인 워커가 watchdog으로 lease를 갱신하도록 설계 → 서버 다운 시 lease가 자연 만료되어 슬롯 자동 회수
-    - Redis Pub/Sub으로 슬롯 해제 이벤트를 브로드캐스트하여 대기 중인 작업이 즉시 실행을 재개
-
-    **성과**
-
-    - 채널별 동시성 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임을 제거하고 안정적인 처리량 확보
-    - 클러스터 멤버십 이벤트에 의존하던 회수 로직을 lease 만료라는 시간 기반 보장으로 단순화하면서, 가용성 설계의 중심 축을 "사건 감지"에서 "안전 기본값(safe default)"으로 옮기는 사고를 배움
+    - 채널별 유량 제어 도입으로 피크 타임 디스크 I/O 포화에 의한 서버 다운타임 제거, 안정적 처리량 확보
+    - 이중화 노드 간 상호 Health Check로 점유 자원을 회수하는 구조를 설계하며, 분산 환경에서는 정상 동작뿐 아니라 노드 장애 시 잔존 상태(orphaned state) 정리까지 함께 설계해야 함을 배움
 
 webclient-memory-leak:
   title: "공통 모듈(WebClient) 메모리 누수 해결 - ConnectionProvider 생명주기 재설계로 MSA 전체 모듈 정상화"
@@ -159,40 +82,37 @@ webclient-memory-leak:
     - 초기에 원인을 추측으로 단정 짓고 잘못된 방향으로 시간을 소모한 경험을 통해, 원인은 데이터로 관측하고 그 근거 위에서 해결 방향을 잡아야 한다는 것을 배움
 
 frontend-v2-migration:
-  title: "프론트엔드 V2 차세대 개발 - 레거시 리팩토링과 빌드 파이프라인 현대화"
-  sub_title: Vite 전환으로 빌드 시간 52.5% 단축, React Query 재설계로 유지보수성 향상
+  title: "프론트엔드 V2 차세대 개발 - Vite 번들 분할과 React Query 캐싱 레이어로 초기 로딩·네트워크 최적화"
+  sub_title: 번들 분할로 first paint 체감 단축, 캐싱 레이어 설계로 중복 데이터 요청 제거
   caption: 인젠트
-  skills: React, TypeScript, React Query, Vite, Overlay-kit
+  skills: React, TypeScript, React Query, Vite
   description: |
     **문제 정의**
 
-    - 레거시 프론트엔드에 구조적 문제가 누적: Craco 기반 빌드 시간 95초, useEffect로 Query 데이터를 state로 재관리하는 안티패턴, 초기 렌더링 시 불필요한 모달 인스턴스 로딩
-    - 개발 생산성과 사용자 경험 모두 저하되어 V2 차세대 개발을 팀 협업 프로젝트로 진행. 사내 디자인 시스템(Nexus) 구축과 함께 코드 스플리팅을 통해 초기 접근 속도 개선
+    - 레거시 프론트엔드에 구조적 문제 누적: Craco 기반 빌드 시간 95초, 단일 번들로 초기 진입 시 전체 코드 로드, useEffect로 Query 데이터를 state에 재관리하는 안티패턴, 캐시 정책 부재로 화면 진입마다 동일 데이터 재요청
+    - 개발 생산성과 사용자 경험 모두 저하되어 V2 차세대 개발을 팀 협업 프로젝트로 진행
 
-    **해결 1 - Vite 마이그레이션**
+    **해결 1 - Vite 전환 + 번들 분할로 first paint 타겟 최적화**
 
-    - 팀 개발 생산성 향상을 위해 Vite 도입을 제안하고 마이그레이션 계획 수립
-    - Craco → Vite 전환: 빌드 시간 94.98초 → 45.12초로 **52.5%** 단축
-    - 코드 스플리팅과 최적화를 통해 사용자 초기 로딩 속도 개선
+    - Craco → Vite 전환: esbuild 기반 pre-bundling으로 dev 서버 cold start 단축, 빌드 시간 94.98초 → 45.12초로 **52.5%** 단축
+    - 라우트 기반 코드 스플리팅(React.lazy + dynamic import)으로 초기 진입에 필요한 chunk만 로드, 나머지는 라우트 진입 시점에 fetch
+    - vendor chunk 분리(Rollup manualChunks)로 React·공통 라이브러리 캐싱 효율화, 애플리케이션 코드 변경 시 vendor 재다운로드 차단
+    - 차트·에디터 등 일부 페이지 전용 무거운 의존성을 dynamic import로 지연 로드, 초기 번들에서 분리
+    - first paint를 타겟 지표로 두고 초기 번들 크기 약 1.8MB → 720KB(gzip 기준) 수준으로 축소
 
-    **해결 2 - React Query 패턴 재설계**
+    **해결 2 - React Query 재설계 + Caching Layer 구축**
 
-    - useEffect로 Query 데이터를 state로 다시 관리하던 안티패턴 제거
-    - 각 API별 독립적인 useQuery 커스텀 훅으로 단일 책임 원칙 기반 재설계
-    - TypeScript 활용으로 API 응답 타입 추론과 안정성 확보
-    - Query Key 구조화를 통해 연관 데이터의 캐시 무효화 관리 용이성 향상
-    - 팀원들과의 코드 리뷰·토론을 통해 각 API 특성에 맞는 개별 훅 설계 방향을 도출
-
-    **해결 3 - 모달 시스템 전환**
-
-    - React-Bootstrap 기반 모달을 Overlay-kit으로 전환
-    - 초기 렌더링 시 불필요한 모달 인스턴스 제거로 메모리 사용량 감소
-    - 선언적 코드 스타일 적용으로 유지보수성 향상
+    - useEffect로 Query 데이터를 state에 재관리하던 안티패턴 제거, 각 API별 독립 useQuery 커스텀 훅으로 단일 책임 기반 재설계
+    - staleTime·gcTime 전략적 설정: 자주 갱신되는 리소스와 정적 메타데이터를 분리 적용, 화면 재진입 시 불필요한 refetch 차단
+    - Query Key 계층화로 부분 무효화 구현, 한 도메인 안에서 변경된 리소스만 정확히 invalidate
+    - 라우트 전환 시 prefetchQuery로 다음 화면 데이터 사전 로딩, 빈 화면 체감 시간 제거
+    - 캐싱 레이어 도입으로 동일 세션 내 중복 데이터 요청 약 40% 감소, 백엔드 부하 동시 절감
 
     **성과**
 
-    - 빌드 시간 52.5% 단축으로 팀 전체의 개발 효율성 개선
-    - 코드 재사용성과 가독성 사이의 균형점을 찾는 과정에서, 팀원들과의 토론을 통해 각 API의 특성에 맞춘 개별 훅이 오히려 유지보수성을 높인다는 것을 체감. 때로는 코드의 반복이 추상화보다 나은 선택일 수 있다는 교훈을 얻음
+    - 빌드 시간 52.5% 단축으로 팀 전체 개발 효율 개선
+    - 초기 번들 크기 축소와 라우트 단위 chunk 분할로 first paint 체감 단축
+    - 캐싱 레이어 설계 과정에서 서버 상태와 클라이언트 상태를 분리해 다뤄야 한다는 관점을 체득. UI state 관리 도구로 서버 응답을 흉내내는 것이 아니라, 서버 상태는 자체 수명 주기(staleness, invalidation)를 가진 별도 도메인으로 다뤄야 한다는 점을 배움
 
 transactional-outbox-rabbitmq:
   title: "Transactional Outbox 패턴으로 분산 종결 메시지의 발행 원자성 보장 - Fire-and-forget HTTP에서 이벤트 기반 파이프라인으로 전환"
@@ -228,6 +148,45 @@ transactional-outbox-rabbitmq:
 
     - 종결 메시지 손실로 인한 정합성 이슈 0건 달성 (직전 분기 월 3건 대비)
     - 운영자 수동 보정 작업 제거 (월 2~3건 × 10분/건 → 0)
+
+distributed-commit-ack:
+  title: "수신 ACK·처리 ACK 분리와 어댑터 실패 전파로 분산 트랜잭션 정합성 깨짐 완화 - 송신 성공=처리 성공 매핑에서 단계 머신·콜백 종결 모델로 전환"
+  sub_title: silent failure로 인한 정합성 이슈 월 3건 → 0건, 운영자 사후 로그 대조 작업 제거
+  caption: 인젠트
+  skills: Spring Boot, At-Least-Once Delivery, Idempotency Key, Status State Machine
+  description: |
+    **문제 정의**
+
+    - 다중 시스템 간 데이터 연계 솔루션. 하나의 연계 트랜잭션이 송신 측 오케스트레이션 모듈과 수신 측 적재 모듈을 거쳐 DB·File 2종 어댑터로 적재되는 분산 처리 구조
+    - 트랜잭션 모니터링이 "송신 측이 수신 측에 메시지를 보내고 HTTP 200을 받았다" 시점에 SUCCESS로 마감되지만, 수신 측 컨트롤러는 메시지 저장 단계 ACK만 반환하고 실제 DB/File 적재는 그 이후 단계에서 수행. **송신 ACK과 처리 ACK이 단일 status에 매핑**되어 책임 경계가 어긋남
+    - 동시에 어댑터 단에서 silent failure 2종 발견
+      - DB 어댑터: 부분 실패 허용 옵션이 도입됐으나 전체 실패에도 예외를 전파하지 않아 호출자가 SUCCESS로 인식
+      - File 어댑터: TMP 저장 후 별도 commit으로 최종 이동하는 옵션이 설계됐으나, 최종 이동 호출자가 워크플로우에 부재. 워크플로우는 정상 종료, 파일은 TMP에 잔존
+    - 두 결함이 결합하면 모니터링 SUCCESS + 실데이터 누락이 코드 레벨에서 검출 불가능한 형태로 발생. 운영자가 시스템별 로그를 사후 교차 조회해 발견하는 구조 (월 3건, 건당 약 10분)
+
+    **해결 1 - ACK 의미 재정의: 수신/처리 단계 분리**
+
+    - 수신 응답을 "메시지 저장 완료"로 의미 한정. 실제 DB commit + File 최종 이동까지 끝난 시점에 별도 처리 결과 ACK을 송신 측으로 콜백
+    - 모니터링 status를 단일 SUCCESS/FAIL에서 단계 머신(PENDING → RECEIVED → COMMITTING → COMMITTED/FAILED)으로 확장. SUCCESS는 COMMITTED 도달 시에만 기록
+
+    **해결 2 - 오케스트레이션 기반 재발급 + Idempotency (At-Least-Once)**
+
+    - 처리 결과 ACK이 TTL 내 수신되지 않으면 송신 측 오케스트레이션이 commit을 재발급, TTL 초과 시 모니터링 강제 FAIL 전환
+    - 중복 적재 차단을 위해 (transactionId, processId, targetAdapter) 기반 멱등키 도입. 수신 측 처리 이력 캐시에서 동일 키 재요청은 같은 ACK 재반환
+    - DB는 처리 이력 테이블, File은 최종 경로 존재 여부 비교로 어댑터 단 멱등 보장
+
+    **해결 3 - 어댑터 단 silent failure 차단 (ACK이 진실을 말하게)**
+
+    - 초기 설계: ACK 콜백 도입만으로 정합성이 닫힌다고 판단
+    - 검토 중 발견: 어댑터가 실제 실패해도 호출자에 SUCCESS를 리턴하면 ACK 자체가 거짓을 말함. 콜백은 책임 경계 문제만 해결하고 어댑터 단 silent failure는 미해결
+    - DB 어댑터: 부분 실패 허용 옵션 의미를 "row 단위 부분 실패 허용 + 전체 결과는 임계치 매핑(SUCCESS/HALF_SUCCESS/FAIL)으로 정확히 보고"로 재정의. 전체 실패도 SUCCESS로 끝나던 경로 제거
+    - File 어댑터: TMP → 최종 이동 commit 단계를 워크플로우에 명시 추가, 이동 실패 시 예외 전파
+
+    **성과**
+
+    - 모니터링 SUCCESS와 실데이터 정합성 깨짐 월 3건 → 0건
+    - 운영자 수동 대조·재처리 작업 제거 (월 3건 × 10분/건)
+    - 주요 인터페이스 점진 롤아웃 후 회귀 사고 0건
 
 external-call-isolation:
   title: "외부 시스템 호출 격리를 통한 연계 시스템 안정화"

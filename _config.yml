@@ -4,7 +4,7 @@ baseurl: "/oh-my-resume"
 favicon: images/favicon.png
 
 name: 손주선
-title: Server Engineer
+title: AI Native Engineer
 website:
   - title: "\U0001F4BB"
     content: https://github.com/essaysir
@@ -14,15 +14,13 @@ phone_title: "\u260E\uFE0F"
 phone: 010-7554-3049
 
 about_content: |
-  **"장애를 한 번 겪으면, 같은 구조에서 다시 터지지 않게 바꿉니다"**
+  **"AI를 들이는 핵심은 평균이 아니라 결과물의 하방을 끌어올리는 것입니다"**
 
-  첫 외부 배포에서 Oracle JDBC 드라이버 버전 호환 이슈를 겪은 뒤, 특정 드라이버에 빌드가 결합되는 구조 자체가 반복 장애의 원인이라고 판단했습니다. 런타임에 지정 폴더의 JAR을 동적 로딩하도록 바꿔, 드라이버 교체 시 재빌드 없이 대응 가능한 구조로 전환했습니다.
+  회사에서 같은 모듈에 같은 에러가 반복되며 그때그때 패치 layer가 쌓여 스파게티 코드로 굳어가는 패턴을 봤습니다. AI를 그 위에 그대로 얹으면 layer 누적을 가속하는 도구가 될 수 있다고 봤습니다. feature 기반 프론트엔드 폴더 구조와 코드 아키텍처 규약을 rules로 명시해 AI 에이전트가 코드를 다룰 때 참조하는 하네스를 구축하고, 코드 리뷰에서 잘못된 코드가 보일 때마다 그 패턴을 rules에 누적해, 리뷰에서 잘못된 코드가 잡히는 횟수를 월 4회에서 월 0회로 줄였습니다.
 
-  **"결제는 사용자가 다시 돌아올지 떠날지 결정하는 마지막 접점입니다"**
+  **"AI를 동료로 쓰려면, 일관성 규칙을 코드로 남겨야 합니다"**
 
-  분산 환경에서 종결 메시지가 일부 시스템에서만 commit되어도 모니터링은 "완료"로 잡히는 구조 자체가 정합성 깨짐의 원인이라고 판단했습니다. 호출자 책임 모델로는 분산 메시지 신뢰성을 풀 수 없다고 보고, 종결 의도를 도메인 트랜잭션과 같은 tx로 outbox에 기록하고 broker로 발행하는 이벤트 기반 구조로 전환해 월 2~3건의 정합성 이슈를 0건으로 만들었습니다.
-
-  여기어때 예약·결제는 PG 입금, 예약 상태, 포인트·쿠폰 같은 N개 도메인이 동시에 수렴해야 사용자가 안심하고 떠날 수 있는 구간이라고 봅니다. 결제 흐름 정합성을 이벤트 기반으로 풀어온 경험을 그대로 가져가서, 사용자가 떠나지 않고 다시 돌아올 이유를 만드는 데 보태고 싶습니다.
+  iOS 임장 앱 주인장의 백엔드를 0→1로 직접 출시하면서, AI 도구가 매번 다른 결로 구조를 흐트러뜨린다는 문제를 체감했습니다. ArchUnit으로 계층 간 의존 규칙을 테스트 코드로 명시해, AI 도구가 이 규칙을 참조해 일관된 구조로 코드를 생성하도록 기반을 마련했습니다. AI 에이전트를 손에 들고 일한다는 것은, 그게 어떤 결정을 어떤 규칙 위에서 내리는지를 코드로 남기는 일이라고 보고 있습니다.
 content:
   - title: Skills
     layout: text
@@ -44,11 +42,10 @@ content:
           대기업·금융권·공공기관 ESB 솔루션 개발 / MSA 환경의
           분산 메시지 정합성·외부 호출 격리·관측 체계 설계
         description: |
-          - Transactional Outbox 패턴 도입으로 분산 종결 메시지 정합성 깨짐 월 3건 → 0건, 운영자 수동 보정 제거
-          - Redis Write-Back + Reader/Writer 풀 분리로 DB INSERT QPS 93%↓, P99 20초 → 180ms, 고객사 모니터링 무중단 운영 달성
-          - 호출처별 Circuit Breaker 격리로 외부 장애 전면 전파 월 3건 → 0건, 워커 점유율 95% → 30%
+          - Redis Write-Back + Reader/Writer 풀 분리로 DB CPU 감소·TPS 30% 증가, 고객사 모니터링 무중단 운영 달성
+          - Redis 분산락 기반 채널별 유량 제어 도입으로 피크 타임 I/O 포화 다운타임 제거, 이중화 노드 상호 Health Check로 점유 자원 자동 회수해 가용성 유지
           - TestContainer 기반 스텝별 통합 테스트 도입으로 릴리즈 변경 장애를 배포 전 감지, 프로젝트별 핫픽스 월 1회 → 월 0회
-          - ESB 트랜잭션 조회(고객사 운영자 메인 화면) 쿼리 튜닝·비정규화·@Async로 P95 8초 → 400ms, 운영자 장애 1차 진단·CS 응대 진입 시간 단축
+          - 트랜잭션 모니터링 페이징 조회(고객사 운영자 메인 화면) 쿼리 튜닝·비정규화·병렬 처리로 P95 8초 → 400ms, 운영자 장애 1차 진단·CS 응대 진입 시간 단축
 
   - title: Problem Solving
     layout: list
@@ -56,9 +53,9 @@ content:
     # select에 나열된 slug 순서대로 렌더링
     # 모니터링/분산락은 hazelcast/redis 두 버전이 풀에 있으니 JD에 따라 교체 사용
     select:
-      - transactional-outbox-rabbitmq
       - monitoring-db-connection-pool-redis
-      - external-call-isolation
+      - distributed-lock-redis
+      - frontend-v2-migration
 
   - title: Side Projects
     layout: list
