@@ -2,7 +2,7 @@
 
 /* ---------- 단일 액센트 컬러 (섹션 마커 + <mark> 강조에 사용) ---------- */
 :root {
-    --accent:     #FF1B6F;   /* 여기어때 브랜드 핑크 */
+    --accent:     #F37321;   /* 빗썸 브랜드 주황 */
     --accent-ink: #ffffff;   /* 액센트 위 텍스트 (메타 뱃지) */
     --ink:        #1a1f2c;   /* 제목·강조 텍스트용 다크 */
 }
@@ -105,8 +105,8 @@ body {
     justify-content: center;
     margin-left: 0.5rem;
     padding: 5px 10px 4px;       /* 한국어 폰트 baseline 보정: 위 5, 아래 4 */
-    background: var(--accent);
-    color: var(--accent-ink);
+    background: #F37321;          /* 빗썸 주황 */
+    color: var(--accent-ink, #ffffff);   /* 주황 위 가독성 위해 흰 텍스트 */
     font-size: 0.72rem;
     font-weight: 700;
     line-height: 1;
@@ -122,7 +122,7 @@ body {
 /* 섹션 제목 텍스트 - 글자 아래 짧은 컬러 밑줄 */
 .resume .section-title-text {
     display: inline-block;
-    border-bottom: 3px solid var(--accent);
+    border-bottom: 3px solid #F37321; /* 빗썸 주황 */
     padding-bottom: 3px;
     line-height: 1.15;
     -webkit-print-color-adjust: exact;
@@ -150,6 +150,11 @@ body {
 
 .resume .intro-divider p {
     font-size: 0.875rem;
+}
+
+.resume .intro-divider strong {
+    font-size: 1.05rem;
+    line-height: 1.45;
 }
 
 .resume p,
@@ -191,27 +196,72 @@ body {
 
 .resume-header {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 0.95rem;
+    align-items: center;
+    gap: 1.3rem;
     margin-top: 0.2rem;
     margin-bottom: 0;
-    padding-bottom: 0;
+    padding-bottom: 0.6rem;
     position: relative;
 }
 
-.header-left {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+.profile-photo {
+    flex: 0 0 auto;
+}
+
+.profile-photo img {
+    width: 118px;
+    height: 148px;
+    object-fit: cover;
+    object-position: center 22%;
+    border-radius: 8px;
+    border: 1px solid #e7e9ec;
+    display: block;
+}
+
+.profile-info {
+    flex: 1 1 auto;
     min-width: 0;
 }
 
-.header-text {
-    flex: 1;
-    position: static;
+.degree-line {
+    margin: 0.5rem 0 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #3a3f45;
+    padding-left: 0.55rem;
+    border-left: 2.5px solid var(--accent);
+    line-height: 1.3;
+}
+
+.contacts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.14rem 1.4rem;
+    margin-top: 0.7rem;
+    font-size: 0.76rem;
+    color: #374151;
+}
+
+.contacts .ct {
+    display: flex;
+    gap: 0.35rem;
     min-width: 0;
+    line-height: 1.5;
+}
+
+.contacts .lbl {
+    color: #6b7280;
+    font-weight: 700;
+    flex: 0 0 auto;
+}
+
+.contacts a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .header-name-line {
@@ -505,6 +555,83 @@ body {
     color: #6b7280;
     font-weight: 500;
     letter-spacing: 0.005em;
+}
+
+/* ===== C안: 좌우 분할 (좌측 제목·skills·이미지 / 우측 본문) ===== */
+#projects .project-card--split {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 1.4rem;
+    align-items: start;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+#projects .project-card--split .project-text {
+    min-width: 0;
+}
+
+#projects .project-card--split .project-title {
+    flex: none;
+    font-size: 1.0rem;
+    line-height: 1.3;
+}
+
+/* 회사명: 좌측 칼럼에서는 왼쪽 정렬 */
+#projects .project-card--split .project-side-meta {
+    text-align: left;
+    max-width: 100%;
+    margin: 0.18rem 0 0;
+}
+
+/* skills = 부제목 스타일 한 줄 */
+#projects .project-skills {
+    margin: 0.42rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: #24292e;
+}
+
+/* 아키텍처 이미지 프레임 */
+#projects .project-architecture {
+    margin: 0.6rem 0 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #fafbfc;
+    padding: 0.45rem;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+#projects .project-architecture img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 3px;
+}
+
+/* Work Experience 전체 조감도 — 페이지 1에 들어가도록 폭 축소 + 중앙 정렬 */
+.work-architecture {
+    margin: 0.7rem auto 0.2rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #fafbfc;
+    padding: 0.5rem;
+    width: 100%;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+
+.work-architecture img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 3px;
+}
+
+#projects .project-card--split .project-content {
+    margin-top: 0;
 }
 
 #projects .project-content {

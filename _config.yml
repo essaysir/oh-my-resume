@@ -5,50 +5,62 @@ favicon: images/favicon.png
 
 name: 손주선
 title: Server Engineer
+profile_photo: images/profile.jpg
+degree: "중앙대학교 경제학과 학사 · 2015.03 ~ 2022.02"
 website:
   - title: "\U0001F4BB"
     content: https://github.com/essaysir
+  - title: "\U0001F4DD"
+    content: https://decidetodevolp.tistory.com
 email_title: "\U0001F4E7"
 email: sonjs7554@naver.com
 phone_title: "\u260E\uFE0F"
 phone: 010-7554-3049
 
 about_content: |
-  **"장애를 한 번 겪으면, 같은 구조에서 다시 터지지 않게 바꿉니다"**
+  **"'대충 되겠지'보다 '이 경우엔 어떻게 깨지지?'를 먼저 떠올립니다"**
 
-  첫 외부 배포에서 Oracle JDBC 드라이버 버전 호환 이슈를 겪은 뒤, 특정 드라이버에 빌드가 결합되는 구조 자체가 반복 장애의 원인이라고 판단했습니다. 런타임에 지정 폴더의 JAR을 동적 로딩하도록 바꿔, 드라이버 교체 시 재빌드 없이 대응 가능한 구조로 전환했습니다.
+  운영 중 장애를 통보받기 전에 지표에서 먼저 감지하고, 원인을 코드가 아니라 구조에서 찾아 재발을 막아온 3년차 백엔드 개발자 손주선입니다. 분산 연계에서 fire-and-forget으로 누락되던 종결 메시지를 수신 측 폴링 대사와 상태 머신으로 재설계해 정합성 이슈를 월 10건에서 0건으로 줄였습니다. 성공 응답보다 최종 상태의 정합성을 더 중요하게 봅니다.
 
-  **"결제는 사용자가 다시 돌아올지 떠날지 결정하는 마지막 접점입니다"**
+  **"레거시는 미워하기보다, 테스트로 안전하게 나아지게 만듭니다"**
 
-  분산 환경에서 종결 메시지가 일부 시스템에서만 commit되어도 모니터링은 "완료"로 잡히는 구조 자체가 정합성 깨짐의 원인이라고 판단했습니다. 호출자 책임 모델로는 분산 메시지 신뢰성을 풀 수 없다고 보고, 종결 의도를 도메인 트랜잭션과 같은 tx로 outbox에 기록하고 broker로 발행하는 이벤트 기반 구조로 전환해 월 2~3건의 정합성 이슈를 0건으로 만들었습니다.
+  기존 동작을 깨지 않으면서 구조를 개선하는 일을 중요하게 봅니다. Testcontainers 기반 통합 테스트로 변경이 만든 장애를 배포 전에 잡아 핫픽스를 월 1회에서 0회로 줄였고, 덕분에 레거시를 한 번에 갈아엎지 않고 한 걸음씩 안전하게 바꿔갈 수 있었습니다. AI 코딩 에이전트가 만든 코드도 같은 테스트로 검증해, 기존 동작이 깨지지 않는 선에서 생산성을 끌어올립니다.
 
-  여기어때 예약·결제는 PG 입금, 예약 상태, 포인트·쿠폰 같은 N개 도메인이 동시에 수렴해야 사용자가 안심하고 떠날 수 있는 구간이라고 봅니다. 결제 흐름 정합성을 이벤트 기반으로 풀어온 경험을 그대로 가져가서, 사용자가 떠나지 않고 다시 돌아올 이유를 만드는 데 보태고 싶습니다.
+  **"물류에서 한 건의 정합성은 곧 재고이자 신뢰입니다"**
+
+  주문과 재고는 한 건이 어긋나면 재고 오차와 오배송, 곧 고객 신뢰의 손실로 이어집니다. 한정된 재고를 동시 주문이 하나씩 차감하는 문제는, 전체 한도 안에서 채널별 동시 실행을 분산락으로 하나씩 점유·제어해온 제 경험과 본질이 같다고 봅니다. 물류 용어가 왜 그렇게 불리는지부터 이해해, 현업의 언어를 코드로 정확히 옮기며 설로인의 WMS/OMS에 기여하고 싶어 지원합니다.
 content:
   - title: Skills
     layout: text
     content: |
-      **Backend** :  Java, Spring Boot, Spring WebFlux, Spring Cloud Config, JPA, QueryDSL
+      **Language** : Java, Kotlin, TypeScript, JavaScript
 
-      **Frontend** :  React, TypeScript, Zustand, React Query
+      **Backend** : Spring Boot, Spring MVC, Spring Batch, Spring WebFlux, Spring Cloud Config, JPA/Hibernate, QueryDSL, Redisson
 
-      **DB(Infra)** :  Oracle, MySQL, Redis
+      **Infra** : AWS (EC2, RDS, S3), Docker, Prometheus, Grafana, Loki, OpenTelemetry, Scouter
+
+      **DB** : Oracle, MySQL, PostgreSQL, Redis, HikariCP
+
+      **Tools** : Git, GitLab, Slack, Redmine, Claude Code, Codex, k6, Testcontainers
 
   - title: Work Experience
-    meta: 총 2년 7개월
+    meta: 총 2년 8개월
     layout: list
     content:
       - title: 인젠트
         sub_title: FullStack Developer
-        caption: 2023.10 ~ 재직 중 (2년 7개월)
+        caption: 2023.10 ~ 재직 중 (2년 8개월)
+        architecture: assets/architecture/integration-platform-overview.png
         quote: >
-          대기업·금융권·공공기관 ESB 솔루션 개발 / MSA 환경의
-          분산 메시지 정합성·외부 호출 격리·관측 체계 설계
+          신한카드, HUG 등 금융권 공공기관 B2B 데이터 연계 플랫폼 개발 / 대용량 DB·파일
+          마이그레이션·관측 체계 설계
         description: |
-          - Transactional Outbox 패턴 도입으로 분산 종결 메시지 정합성 깨짐 월 3건 → 0건, 운영자 수동 보정 제거
-          - Redis Write-Back + Reader/Writer 풀 분리로 DB INSERT QPS 93%↓, P99 20초 → 180ms, 고객사 모니터링 무중단 운영 달성
-          - 호출처별 Circuit Breaker 격리로 외부 장애 전면 전파 월 3건 → 0건, 워커 점유율 95% → 30%
-          - TestContainer 기반 스텝별 통합 테스트 도입으로 릴리즈 변경 장애를 배포 전 감지, 프로젝트별 핫픽스 월 1회 → 월 0회
-          - ESB 트랜잭션 조회(고객사 운영자 메인 화면) 쿼리 튜닝·비정규화·@Async로 P95 8초 → 400ms, 운영자 장애 1차 진단·CS 응대 진입 시간 단축
+          - TCC 기반 분산 트랜잭션으로 이루어진 연계를 운영하고, **MDC에 트랜잭션 ID를 연계 구간에 전파**하여 Grafana + Loki에서 추적 가능하게 구축함으로써 **장애 원인 추적 시간을 단축**
+          - Redis 배치 처리로 모니터링 수집 처리량 **200 → 500 TPS**, **피크타임에도 연계 수용이 가능**해 신규 고객사 수주에 기여
+          - **메서드 단위 분기**로 모니터링 Read/Write 트래픽을 분리, 조회 부하의 간섭 없이 **Write TPS 33% 개선**
+          - 대시보드 서비스의 Old Gen이 GC 후에도 회수되지 않고 우상향하는 패턴을 **Grafana로 포착**, Heap Dump로 공통 WebClient 모듈의 Reactor Netty ConnectionProvider 누적을 규명해 싱글톤 재설계로 **OOM 해소·GC 패턴 안정화**
+          - **Redisson 분산락**으로 채널별 최대 동시 실행 제어, 피크 타임 디스크 I/O 포화에 의한 **서버 다운타임 제거**
+          - **TestContainer 기반 통합 테스트** 도입으로 릴리즈 변경 장애를 배포 전 감지, 프로젝트별 핫픽스 **월 1회 → 월 0회**
 
   - title: Problem Solving
     layout: list
@@ -56,37 +68,53 @@ content:
     # select에 나열된 slug 순서대로 렌더링
     # 모니터링/분산락은 hazelcast/redis 두 버전이 풀에 있으니 JD에 따라 교체 사용
     select:
-      - transactional-outbox-rabbitmq
       - monitoring-db-connection-pool-redis
-      - external-call-isolation
+      - distributed-lock-redis
+      - webclient-memory-leak
 
   - title: Side Projects
     layout: list
     content:
       - title: 주인장
         sub_title: 임장 APP 백엔드 서버
-        caption: 2025.06 ~ 2025.12
+        caption: 2025.06 ~ 2026.01
         thumbnail: images/주인장.png
         description: |
           **iOS 임장 기록 서비스의 백엔드 서버 구축 및 결제 시스템 설계**
 
-          - Apple StoreKit2 기반 인앱 결제 API 구현: 시퀀스 다이어그램과 검증 흐름을 설계한 뒤, Apple 서버 영수증 검증·구독 상태 동기화 과정을 팀 내 공유
-          - Apple 서버 호출 구간에 CircuitBreaker를 적용하여, 외부 장애가 서비스 전체로 전파되지 않도록 격리
-          - Facade 패턴 + DDD + 4 Layered Architecture + DIP 구조로 아키텍처 전환을 주도. 유스케이스 오케스트레이션을 Facade 층으로 이동시켜 Controller·Service·AOP 경계가 꼬이던 문제를 해소
+          - 출시 후 가입자 1,000명 달성
+          - Apple StoreKit2 기반 인앱 결제 API를 구현하고, Apple 서버 호출 구간에 CircuitBreaker를 적용해 외부 장애가 서비스 전체로 전파되지 않도록 격리
           - ArchUnit으로 계층 간 의존 규칙을 테스트 코드로 명시해 팀 전반의 구조 합의를 기록하고, AI 도구가 이 규칙을 참조하여 일관된 구조로 코드를 생성할 수 있도록 기반을 마련
 
-  - title: Certifications
-    layout: list
-    content:
-      - title: 정보처리기사
-        caption: 2025.06.13 취득
+      - title: Artvu
+        sub_title: 연극 소개·추천 서비스
+        caption: 2024.12 ~ 2025.06
+        thumbnail: images/Artvu.png
+        description: |
+          **연극 소개 및 추천 서비스의 초기 사업 모델 수립부터 프론트엔드 전반 참여**
 
-  - title: Education
-    layout: list
-    content:
-      - title: 중앙대학교
-        caption: 2015.03 ~ 2022.02
-        description: 경제학과 학사
+          - Next.js 기반 Home·리스트 페이지 구현, 숏폼 형태의 연극 광고 영상을 소비할 수 있는 뷰어 화면 개발
+          - 광고 집행을 통한 사용자 유입 테스트를 진행했으나, 유입 이후 체류·재방문으로 이어지지 않는 한계를 확인. 유입보다 리텐션 설계가 선행되어야 한다는 점을 체감
+
+  # --- In-house Study (잠깐 숨김 — 복구하려면 아래 블록 주석 해제) ---
+  # - title: In-house Study
+  #   layout: list
+  #   content:
+  #     - title: 통합 테스트 스터디
+  #       sub_title: 사내 백엔드 스터디 발제·운영
+  #       caption: 2025.03 ~ 2025.06
+  #       description: |
+  #         - 릴리즈 변경 장애가 반복되는 문제의식에서 통합 테스트 스터디를 발제·운영
+  #         - TestContainer 기반 통합 테스트 패턴을 실습하고 팀 가이드 문서로 정리
+  #         - 실 프로젝트에 표준으로 적용해 배포 전 회귀를 감지, 프로젝트별 핫픽스 월 1회 → 0회
+  #
+  #     - title: AI 활용 스터디
+  #       sub_title: 사내 백엔드 스터디
+  #       caption: 2025.07 ~ 2025.12
+  #       description: |
+  #         - AI 코딩 도구를 실무에 안전하게 도입하기 위한 활용 스터디 운영
+  #         - ArchUnit으로 계층 간 의존 규칙을 테스트 코드로 명시해, AI 도구가 이 규칙을 참조하여 일관된 아키텍처로 코드를 생성하도록 가이드
+  #         - 프롬프트·구조 규칙을 팀 컨벤션으로 문서화해 AI 산출물의 품질 편차를 줄이고 구조 합의를 기록
 
 # Build settings
 remote_theme: sproogen/resume-theme

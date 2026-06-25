@@ -1,21 +1,21 @@
 {% for id in include.ids %}
 {% assign item = site.data.problem_solving[id] %}
 {% if item %}
-<article class="project-card">
-    <div class="project-head">
+<article class="project-card project-card--split">
+    <div class="project-text">
         <h4 class="project-title">{{ item.title }}</h4>
-        <div class="project-side-info">
-            <p class="project-side-meta">{{ item.caption }}</p>
-        </div>
+        {%- if item.caption -%}
+        <p class="project-side-meta">{{ item.caption }}</p>
+        {%- endif -%}
+        {%- if item.skills -%}
+        <p class="project-skills">{{ item.skills | replace: ", ", " · " | replace: ",", " · " }}</p>
+        {%- endif -%}
+        {%- if item.architecture -%}
+        <figure class="project-architecture">
+            <img src="{{ item.architecture | relative_url }}" alt="{{ item.title }} 아키텍처" loading="lazy" />
+        </figure>
+        {%- endif -%}
     </div>
-    {%- if item.sub_title -%}
-    <p class="project-meta-line project-subtitle-line">
-        <span class="project-subtitle">{{ item.sub_title }}</span>
-    </p>
-    {%- endif -%}
-    {%- if item.skills -%}
-    <p class="project-stack-line">{{ item.skills }}</p>
-    {%- endif -%}
     <div class="project-content">
         {{ item.description | strip | markdownify }}
     </div>

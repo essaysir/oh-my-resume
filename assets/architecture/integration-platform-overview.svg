@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 600" font-family="'Pretendard','Noto Sans KR',sans-serif" role="img" aria-label="연계 플랫폼 전체 조감도 — 연계 관리 모듈·운영 DB, 회사 망별 Agent와 각 회사 DB">
+  <defs>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.4" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.15"/>
+    </filter>
+    <marker id="ak" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea9216"/></marker>
+  </defs>
+
+  <rect x="0" y="0" width="1040" height="600" fill="#ffffff"/>
+
+  <!-- 범례 -->
+  <g font-size="13">
+    <line x1="296" y1="28" x2="332" y2="28" stroke="#ea9216" stroke-width="2.2" stroke-dasharray="7 4" marker-end="url(#ao)"/>
+    <text x="338" y="32" fill="#b8730b">모니터링 데이터</text>
+    <line x1="492" y1="28" x2="528" y2="28" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ab)"/>
+    <text x="534" y="32" fill="#2563eb">연계 흐름</text>
+    <line x1="636" y1="28" x2="672" y2="28" stroke="#334155" stroke-width="2.2"/>
+    <text x="678" y="32" fill="#334155">DB 접근</text>
+  </g>
+
+  <!-- 외곽 + 망 경계 -->
+  <rect x="18" y="56" width="1004" height="528" rx="14" fill="#fdfdfe" stroke="#334155" stroke-width="1.6"/>
+  <line x1="660" y1="56" x2="660" y2="584" stroke="#334155" stroke-width="1.4"/>
+  <line x1="660" y1="322" x2="1022" y2="322" stroke="#334155" stroke-width="1.4"/>
+
+  <!-- 연계 관리 모듈 -->
+  <rect x="148" y="96" width="392" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+
+  <!-- 화살표: 내부 흐름 (검정) -->
+  <g fill="none" stroke="#334155" stroke-width="1.8">
+    <path d="M102,294 L186,190" marker-end="url(#ak)"/>
+    <path d="M316,183 L364,183" marker-end="url(#ak)"/>
+    <path d="M252,216 L252,284" marker-end="url(#ak)"/>
+    <path d="M300,216 L398,284" marker-end="url(#ak)"/>
+  </g>
+  <!-- 화살표: DB 접근 (검정 양방향) -->
+  <g fill="none" stroke="#334155" stroke-width="1.8">
+    <path d="M344,428 L355,456" marker-start="url(#ak)" marker-end="url(#ak)"/>
+    <path d="M830,165 L856,168" marker-start="url(#ak)" marker-end="url(#ak)"/>
+    <path d="M830,425 L856,428" marker-start="url(#ak)" marker-end="url(#ak)"/>
+  </g>
+  <!-- 화살표: 연계 흐름 (파랑) -->
+  <g fill="none" stroke="#2563eb" stroke-width="2.1">
+    <path d="M518,172 L696,158" marker-end="url(#ab)"/>
+    <path d="M764,204 L764,386" marker-end="url(#ab)"/>
+    <path d="M698,422 L520,202" marker-end="url(#ab)"/>
+  </g>
+  <!-- 화살표: 모니터링 데이터 (주황 점선) -->
+  <g fill="none" stroke="#ea9216" stroke-width="1.9" stroke-dasharray="7 4">
+    <path d="M443,216 L443,284" marker-end="url(#ao)"/>
+    <path d="M698,182 L522,308" marker-end="url(#ao)"/>
+    <path d="M698,404 L522,336" marker-end="url(#ao)"/>
+  </g>
+
+  <!-- Client -->
+  <circle cx="68" cy="300" r="34" fill="#ffffff" stroke="#334155" stroke-width="1.6"/>
+
+  <!-- 서버 박스 (파랑) -->
+  <rect x="188" y="150" width="128" height="66" rx="9" fill="#cfe3fa" stroke="#3b82c4" stroke-width="1.6" filter="url(#sh)"/>
+  <rect x="368" y="150" width="150" height="66" rx="9" fill="#cfe3fa" stroke="#3b82c4" stroke-width="1.6" filter="url(#sh)"/>
+  <rect x="188" y="288" width="128" height="66" rx="9" fill="#cfe3fa" stroke="#3b82c4" stroke-width="1.6" filter="url(#sh)"/>
+  <rect x="368" y="288" width="150" height="66" rx="9" fill="#cfe3fa" stroke="#3b82c4" stroke-width="1.6" filter="url(#sh)"/>
+
+  <!-- 운영 DB (모듈) -->
+  <g filter="url(#sh)">
+    <path d="M290,469 L290,529 A65,9 0 0 0 420,529 L420,469 Z" fill="#dbeafe" stroke="#60a5fa" stroke-width="1.5"/>
+    <ellipse cx="355" cy="469" rx="65" ry="9" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5"/>
+  </g>
+
+  <!-- Agent (노랑) -->
+  <rect x="700" y="128" width="130" height="74" rx="11" fill="#ffe49c" stroke="#d9a93d" stroke-width="1.6" filter="url(#sh)"/>
+  <rect x="700" y="388" width="130" height="74" rx="11" fill="#ffe49c" stroke="#d9a93d" stroke-width="1.6" filter="url(#sh)"/>
+
+  <!-- A사 DB / B사 DB (노랑 원통) -->
+  <g filter="url(#sh)">
+    <path d="M858,140 L858,198 A64,8 0 0 0 986,198 L986,140 Z" fill="#fef0c7" stroke="#e0b34d" stroke-width="1.5"/>
+    <ellipse cx="922" cy="140" rx="64" ry="8" fill="#fefae0" stroke="#e0b34d" stroke-width="1.5"/>
+  </g>
+  <g filter="url(#sh)">
+    <path d="M858,400 L858,458 A64,8 0 0 0 986,458 L986,400 Z" fill="#fef0c7" stroke="#e0b34d" stroke-width="1.5"/>
+    <ellipse cx="922" cy="400" rx="64" ry="8" fill="#fefae0" stroke="#e0b34d" stroke-width="1.5"/>
+  </g>
+
+  <!-- 텍스트 -->
+  <g fill="#0f172a" text-anchor="middle">
+    <text x="68" y="296" font-size="13" font-weight="600">Client</text>
+    <text x="68" y="313" font-size="11.5" fill="#64748b">(Web)</text>
+
+    <text x="166" y="120" font-size="13" font-weight="700" fill="#475569" text-anchor="start">연계 관리 모듈</text>
+
+    <text x="252" y="179" font-size="12.5" font-weight="600">연계 게이트웨이</text>
+    <text x="252" y="196" font-size="12.5" font-weight="600">서버</text>
+    <text x="443" y="179" font-size="12.5" font-weight="600">연계 워크플로우</text>
+    <text x="443" y="196" font-size="12.5" font-weight="600">관리 서버</text>
+    <text x="252" y="317" font-size="12.5" font-weight="600">연계 스케줄</text>
+    <text x="252" y="334" font-size="12.5" font-weight="600">서버</text>
+    <text x="443" y="317" font-size="12.5" font-weight="600">연계 모니터링</text>
+    <text x="443" y="334" font-size="12.5" font-weight="600">서버</text>
+
+    <text x="355" y="502" font-size="13" font-weight="600">운영 DB</text>
+    <text x="355" y="518" font-size="10.5" fill="#64748b">워크플로우·모니터링</text>
+
+    <text x="765" y="170" font-size="15" font-weight="700" fill="#7a5b12">Agent 1</text>
+    <text x="765" y="430" font-size="15" font-weight="700" fill="#7a5b12">Agent 2</text>
+    <text x="922" y="175" font-size="13.5" font-weight="700" fill="#7a5b12">A사 DB</text>
+    <text x="922" y="435" font-size="13.5" font-weight="700" fill="#7a5b12">B사 DB</text>
+  </g>
+
+  <g font-size="13" fill="#64748b">
+    <text x="676" y="92" font-weight="600">A 회사</text>
+    <text x="676" y="352" font-weight="600">B 회사</text>
+  </g>
+  <text x="606" y="150" font-size="12.5" fill="#2563eb" text-anchor="middle" font-weight="600">연계 시작 명령</text>
+</svg>

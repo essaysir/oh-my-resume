@@ -206,21 +206,22 @@ async function main(): Promise<void> {
     const scale = calculateScale(CONFIG.viewportWidth, CONFIG.margin);
     const pageHeightVp = contentHeightPx / scale;
 
-    await page.evaluate((threshold) => {
+    await page.evaluate((vals) => {
       // .layout (Career·Side Projects 항목)은 짧으면 keep-together, 길면 split 허용
       document.querySelectorAll<HTMLElement>('.layout').forEach((el) => {
-        if (el.getBoundingClientRect().height < threshold) {
-          el.style.breakInside = 'avoid';
-        } else {
-          el.style.breakInside = 'auto';
-        }
+        el.style.breakInside =
+          el.getBoundingClientRect().height < vals.layoutThreshold ? 'avoid' : 'auto';
       });
-      // Problem Solving 카드와 섹션 wrapper는 페이지 경계에서 항상 split 허용
-      // (그래야 페이지 1 하단에 첫 카드가 일부라도 들어가서 공백이 안 남음)
-      document.querySelectorAll<HTMLElement>('.project-card, #resume-content > section').forEach((el) => {
+      // Problem Solving 카드: 한 페이지에 들어갈 크기면 통째로 유지(avoid), 넘으면 split 허용
+      document.querySelectorAll<HTMLElement>('.project-card').forEach((el) => {
+        el.style.breakInside =
+          el.getBoundingClientRect().height < vals.cardThreshold ? 'avoid' : 'auto';
+      });
+      // 섹션 wrapper는 항상 split 허용
+      document.querySelectorAll<HTMLElement>('#resume-content > section').forEach((el) => {
         el.style.breakInside = 'auto';
       });
-    }, pageHeightVp * 0.55);
+    }, { layoutThreshold: pageHeightVp * 0.55, cardThreshold: pageHeightVp * 0.92 });
 
     // header-right 잘림 방지: text-align: right 상태에서 뷰포트 경계 잘림 방지
     await page.evaluate(() => {

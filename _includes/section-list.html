@@ -19,4 +19,9 @@
         {{ item.description | strip | markdownify }}
     </div>
 </div>
+{%- if item.architecture -%}
+<figure class="work-architecture keep-together">
+    <img src="{{ item.architecture | relative_url }}" alt="{{ item.title }} 아키텍처" loading="lazy" />
+</figure>
+{%- endif -%}
 {% endfor %}
