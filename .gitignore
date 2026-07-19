@@ -18,5 +18,18 @@ vendor/
 node_modules/
 dist/
 
+# Jekyll build output (preview copies)
+_site_baseline_preview/
+_site_resume_current/
+
+# Claude worktrees
+.claude/worktrees/
+
+# Scratch
+_workspace/
+/img.png
+/img_1.png
+
 # Generated files
 resume.pdf
+*.pdf
