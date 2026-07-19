@@ -1,0 +1,4 @@
+pdf_output_dir_rule: "/Users/sonjusun/Desktop/001_RESUME/oh-my-resume/"
+pdf_naming_format: "이력서_{name}_{company}_{date}.pdf"
+# {company} 변수는 한국어 회사명으로 치환 (예: gccompany → 여기어때, tossplace → tossplace)
+# 매핑이 모호하면 사용자에게 확인

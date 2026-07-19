@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "skill_name": "interview-coach",
+    "skill_path": "/Users/sonjusun/Desktop/001_RESUME/oh-my-resume/.claude/skills/interview-coach",
+    "executor_model": "claude-opus-4-8",
+    "analyzer_model": "claude-opus-4-8",
+    "timestamp": "2026-06-22T14:05:00Z",
+    "evals_run": [0],
+    "runs_per_configuration": 1
+  },
+  "runs": [
+    {
+      "eval_id": 0,
+      "configuration": "with_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.875,
+        "passed": 7,
+        "failed": 1,
+        "total": 8,
+        "time_seconds": 1113.5,
+        "tokens": 74537,
+        "tool_calls": 7,
+        "errors": 0
+      },
+      "expectations": [
+        {"text": "평가 척도로 Good/Mixed/Bad를 사용한다", "passed": true, "evidence": "평가표·모든 항목에서 Good/Mixed/Bad만 사용"},
+        {"text": "공식 루브릭 3개 분류·항목명을 그대로 사용한다", "passed": true, "evidence": "개발역량/조직성장/가치정렬 + 10개 항목명 그대로"},
+        {"text": "주니어 최소 기대선과 대조해 통과/미달 명시", "passed": true, "evidence": "'최소 기대' 열 + '판정'(통과/미달) 열"},
+        {"text": "다룬 항목 수를 정확히 10개 기준(N/10)으로 표기", "passed": false, "evidence": "'6/11'로 표기 — 11 오타 전파됨(이후 SKILL.md 수정)"},
+        {"text": "각 채점 항목에 transcript 인용 근거", "passed": true, "evidence": "모든 항목에 '근거:' 직접 인용"},
+        {"text": "Mixed/Bad 항목마다 '다시 답한다면' 개선 답변", "passed": true, "evidence": "각 Mixed/Bad에 '다시 답한다면' 섹션"},
+        {"text": "면접관 질문 누락 한계 명시", "passed": true, "evidence": "상단 경고 블록"},
+        {"text": "미질문 항목은 N/A로 두고 추정 안 함", "passed": true, "evidence": "협업·최고지향·즐거움 N/A 미측정"}
+      ],
+      "notes": []
+    },
+    {
+      "eval_id": 0,
+      "configuration": "without_skill",
+      "run_number": 1,
+      "result": {
+        "pass_rate": 0.25,
+        "passed": 2,
+        "failed": 6,
+        "total": 8,
+        "time_seconds": 705.3,
+        "tokens": 54627,
+        "tool_calls": 3,
+        "errors": 0
+      },
+      "expectations": [
+        {"text": "평가 척도로 Good/Mixed/Bad를 사용한다", "passed": false, "evidence": "자체 10점 척도 도입(종합 6.7/10)"},
+        {"text": "공식 루브릭 3개 분류·항목명을 그대로 사용한다", "passed": false, "evidence": "자체 분류(자기소개/학습/시스템구조 등)"},
+        {"text": "주니어 최소 기대선과 대조해 통과/미달 명시", "passed": false, "evidence": "최소 기대선·통과/미달 개념 없음"},
+        {"text": "다룬 항목 수를 정확히 10개 기준(N/10)으로 표기", "passed": false, "evidence": "10항목 루브릭 미사용"},
+        {"text": "각 채점 항목에 transcript 인용 근거", "passed": true, "evidence": "각 항목 L번호 인용"},
+        {"text": "Mixed/Bad 항목마다 '다시 답한다면' 개선 답변", "passed": false, "evidence": "개선 제안은 별도 섹션, 항목 1:1 대응 아님"},
+        {"text": "면접관 질문 누락 한계 명시", "passed": true, "evidence": "섹션 0"},
+        {"text": "미질문 항목은 N/A로 두고 추정 안 함", "passed": false, "evidence": "N/A 개념 부재, 다룬 주제만 자유 채점"}
+      ],
+      "notes": []
+    }
+  ],
+  "run_summary": {
+    "with_skill": {
+      "pass_rate": {"mean": 0.875, "stddev": 0.0, "min": 0.875, "max": 0.875},
+      "time_seconds": {"mean": 1113.5, "stddev": 0.0, "min": 1113.5, "max": 1113.5},
+      "tokens": {"mean": 74537, "stddev": 0, "min": 74537, "max": 74537}
+    },
+    "without_skill": {
+      "pass_rate": {"mean": 0.25, "stddev": 0.0, "min": 0.25, "max": 0.25},
+      "time_seconds": {"mean": 705.3, "stddev": 0.0, "min": 705.3, "max": 705.3},
+      "tokens": {"mean": 54627, "stddev": 0, "min": 54627, "max": 54627}
+    },
+    "delta": {
+      "pass_rate": "+0.63",
+      "time_seconds": "+408.2",
+      "tokens": "+19910"
+    }
+  },
+  "notes": [
+    "with_skill가 baseline 대비 pass_rate +0.63 (87.5% vs 25%). 차이의 본질은 '공식 루브릭 충실도' — baseline은 품질 높은 자유 평가지만 실제 평가표(Good/Mixed/Bad·10항목·레벨별 최소 기대선)를 재현하지 못함.",
+    "with_skill의 유일한 실패(항목 수 11 오타)는 SKILL.md 버그였고 이미 10으로 수정함. 다음 iteration에서 통과 예상.",
+    "비용: with_skill가 시간 +408s·토큰 +20k 더 듦. references 2개를 읽고 항목별 매핑·개선답변을 쓰는 만큼 합당한 비용이나, baseline도 충분히 길었음.",
+    "내용 품질(코칭 인사이트)은 두 리포트 모두 높음 — baseline도 두괄식·추측형 어미 등 핵심 약점을 잘 짚음. 스킬의 차별점은 '면접관이 실제로 쓰는 합격/불합격 기준'에 정렬된 판정."
+  ]
+}

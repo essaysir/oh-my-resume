@@ -1,0 +1,23 @@
+{
+  "skill_name": "resume-project-builder",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "이력서 프로젝트 항목 하나 만들고 싶어. 백엔드 엔지니어 직무로 가정하고, 시나리오는 네가 골라줘. 결제 시스템에서 트래픽 폭증 같은 거 어떨까? STAR 단계도 사실 기반은 아니어도 되니까 그럴듯하게 빚어주고, 마지막에 시니어/미들/HR 관점으로 비교해서 보여줘.",
+      "expected_output": "resume-project-builder 스킬이 트리거되어, 백엔드 도메인을 인지하고 STAR 5단계 시나리오를 합리적으로 채운 뒤, 3 서브에이전트를 병렬 실행해 senior/mid/HR 관점이 각각 명확하게 다른 톤으로 작성된 비교 마크다운을 출력한다. 세 관점의 충돌 지점 섹션도 포함.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "프로덕트 엔지니어로 지원하려고 이력서 항목 하나 빚어보고 싶어. 온보딩 funnel 개선 같은 주제로. 너랑 같이 시나리오 만들면서 시니어/미들/HR 관점에서 어떻게 달라지는지 보여줘.",
+      "expected_output": "Product 도메인을 인지하고 funnel/retention/A-B 테스트 같은 어휘를 STAR에 자연스럽게 녹인 뒤, 3관점 비교 출력. mid 관점에선 구체적 지표(전환율 %), HR 관점에선 비즈니스 임팩트(매출/유저)가 두드러져야 한다.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "AI native 엔지니어 이력서 한 항목 학습용으로 만들어보고 싶어. RAG hallucination 문제로 시나리오 빚고, 3관점 비교까지 가줘.",
+      "expected_output": "AI-native 도메인 어휘(RAG, eval, citation, hallucination rate)가 STAR에 일관되게 흐르고, 시니어는 trade-off 중심, 미들은 도구/숫자 중심, HR은 비즈니스 임팩트 중심으로 명확히 갈라진 3관점 출력.",
+      "files": []
+    }
+  ]
+}
